@@ -1111,7 +1111,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   align="center"
   mb={6}
   flexDirection="row"
-  gap={2} // Reduced the gap for smaller screens
+  gap={2}
 >
   <Heading size="xl" color={headingColor}>
     AdQuran
@@ -1120,10 +1120,10 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   <Flex
     display="flex"
     justify="flex-end"
-    gap={1} // Reduced gap for mobile
+    gap={1}
     alignItems="center"
-    flexShrink={1} // Allow shrinking
-    wrap="wrap" // Allow wrapping to avoid horizontal overflow
+    flexShrink={1}
+    wrap="nowrap" // Prevents wrapping
   >
     {/* Desktop-only buttons */}
     <IconButton
@@ -1134,29 +1134,28 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
       color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
       variant="ghost"
     />
-    {surahInfo && (
-      <Tooltip label="Bulk Ayah Selection">
-        <IconButton
-          display={{ base: 'none', md: 'flex' }} // Hide on mobile
-          icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
-          onClick={() => {
-            setIsBulkMode(!isBulkMode);
-            setSelectedAyahs([]);
-            stopAudio();
-            if (surahInfo) {
-              setAyahRange([1, surahInfo.numberOfAyahs]);
-            } else {
-              setAyahRange([1, 1]);
-            }
-          }}
-          colorScheme={isBulkMode ? 'blue' : 'gray'}
-          aria-label="Bulk mode"
-        />
-      </Tooltip>
-    )}
+    {/* This button is now always rendered */}
+    <Tooltip label="Bulk Ayah Selection">
+      <IconButton
+        // Conditionally show/hide based on surahInfo
+        display={{ base: surahInfo ? 'flex' : 'none', md: 'flex' }}
+        icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
+        onClick={() => {
+          setIsBulkMode(!isBulkMode);
+          setSelectedAyahs([]);
+          stopAudio();
+          if (surahInfo) {
+            setAyahRange([1, surahInfo.numberOfAyahs]);
+          } else {
+            setAyahRange([1, 1]);
+          }
+        }}
+        colorScheme={isBulkMode ? 'blue' : 'gray'}
+        aria-label="Bulk mode"
+      />
+    </Tooltip>
     <Tooltip label="View Favorite Surah's">
       <IconButton
-        display={{ base: 'none', md: 'flex' }} // Hide on mobile
         icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
         onClick={onFavoritesOpen}
         aria-label="Favorites"
@@ -1164,7 +1163,6 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     </Tooltip>
     <Tooltip label="View Saved Ayah Sets">
       <IconButton
-        display={{ base: 'none', md: 'flex' }} // Hide on mobile
         icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
         onClick={onMemorizationSetsOpen}
         aria-label="Saved Memorization Sets"
@@ -1182,39 +1180,6 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     </Button>
     {/* Mobile-only menu and theme toggle */}
     <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={2}>
-      {surahInfo && (
-        <Tooltip label="Bulk Ayah Selection">
-          <IconButton
-            icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
-            onClick={() => {
-              setIsBulkMode(!isBulkMode);
-              setSelectedAyahs([]);
-              stopAudio();
-              if (surahInfo) {
-                setAyahRange([1, surahInfo.numberOfAyahs]);
-              } else {
-                setAyahRange([1, 1]);
-              }
-            }}
-            colorScheme={isBulkMode ? 'blue' : 'gray'}
-            aria-label="Bulk mode"
-          />
-        </Tooltip>
-      )}
-      <Tooltip label="View Favorite Surah's">
-        <IconButton
-          icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
-          onClick={onFavoritesOpen}
-          aria-label="Favorites"
-        />
-      </Tooltip>
-      <Tooltip label="View Saved Ayah Sets">
-        <IconButton
-          icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
-          onClick={onMemorizationSetsOpen}
-          aria-label="Saved Memorization Sets"
-        />
-      </Tooltip>
       <IconButton
         icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
         onClick={toggleColorMode}
@@ -1233,7 +1198,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     </Flex>
   </Flex>
 </Flex>
-    
+ 
 
         {/* ✅ Updated Fixed Header */}
         {showHeader && surahInfo && (
