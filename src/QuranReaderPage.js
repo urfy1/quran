@@ -1111,21 +1111,21 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   align="center"
   mb={6}
   flexDirection="row"
-  gap={4}
-  wrap="nowrap" // Ensures the main container doesn't wrap
+  gap={2} // Reduced the gap for smaller screens
 >
   <Heading size="xl" color={headingColor}>
     AdQuran
   </Heading>
 
   <Flex
-    display="flex" // Unified display for simplicity
+    display="flex"
     justify="flex-end"
-    gap={2}
+    gap={1} // Reduced gap for mobile
     alignItems="center"
-    flexShrink={0} // Prevents the buttons from shrinking
+    flexShrink={1} // Allow shrinking
+    wrap="wrap" // Allow wrapping to avoid horizontal overflow
   >
-    {/* Desktop-only button for color mode toggle */}
+    {/* Desktop-only buttons */}
     <IconButton
       display={{ base: 'none', md: 'flex' }}
       icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
@@ -1134,10 +1134,10 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
       color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
       variant="ghost"
     />
-
     {surahInfo && (
       <Tooltip label="Bulk Ayah Selection">
         <IconButton
+          display={{ base: 'none', md: 'flex' }} // Hide on mobile
           icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
           onClick={() => {
             setIsBulkMode(!isBulkMode);
@@ -1154,24 +1154,22 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         />
       </Tooltip>
     )}
-
     <Tooltip label="View Favorite Surah's">
       <IconButton
+        display={{ base: 'none', md: 'flex' }} // Hide on mobile
         icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
         onClick={onFavoritesOpen}
         aria-label="Favorites"
       />
     </Tooltip>
-
     <Tooltip label="View Saved Ayah Sets">
       <IconButton
+        display={{ base: 'none', md: 'flex' }} // Hide on mobile
         icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
         onClick={onMemorizationSetsOpen}
         aria-label="Saved Memorization Sets"
       />
     </Tooltip>
-
-    {/* Desktop-only settings button */}
     <Button
       display={{ base: 'none', md: 'flex' }}
       leftIcon={<MdSettings />}
@@ -1182,9 +1180,41 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     >
       Settings
     </Button>
-
     {/* Mobile-only menu and theme toggle */}
     <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={2}>
+      {surahInfo && (
+        <Tooltip label="Bulk Ayah Selection">
+          <IconButton
+            icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
+            onClick={() => {
+              setIsBulkMode(!isBulkMode);
+              setSelectedAyahs([]);
+              stopAudio();
+              if (surahInfo) {
+                setAyahRange([1, surahInfo.numberOfAyahs]);
+              } else {
+                setAyahRange([1, 1]);
+              }
+            }}
+            colorScheme={isBulkMode ? 'blue' : 'gray'}
+            aria-label="Bulk mode"
+          />
+        </Tooltip>
+      )}
+      <Tooltip label="View Favorite Surah's">
+        <IconButton
+          icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
+          onClick={onFavoritesOpen}
+          aria-label="Favorites"
+        />
+      </Tooltip>
+      <Tooltip label="View Saved Ayah Sets">
+        <IconButton
+          icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
+          onClick={onMemorizationSetsOpen}
+          aria-label="Saved Memorization Sets"
+        />
+      </Tooltip>
       <IconButton
         icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
         onClick={toggleColorMode}
@@ -1203,7 +1233,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     </Flex>
   </Flex>
 </Flex>
-      
+    
 
         {/* ✅ Updated Fixed Header */}
         {showHeader && surahInfo && (
