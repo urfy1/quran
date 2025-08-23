@@ -1107,93 +1107,103 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     <>
       <Box w="full" minH="100vh" py={6} px={{ base: 2, md: 4 }}>
         <Flex
-          justify="space-between"
-          align="center"
-          mb={6}
-          flexDirection="row"
-          gap={4}
-        >
-          <Heading size="xl" color={headingColor}>
-           AdQuran
-          </Heading>
+  justify="space-between"
+  align="center"
+  mb={6}
+  flexDirection="row"
+  gap={4}
+  wrap="nowrap" // Ensures the main container doesn't wrap
+>
+  <Heading size="xl" color={headingColor}>
+    AdQuran
+  </Heading>
 
-          <Flex display={{ base: 'flex', md: 'flex' }} wrap="wrap" justify="flex-end" gap={2} alignItems="center">
-            <IconButton
-              display={{ base: 'none', md: 'flex' }}
-              icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
-              onClick={toggleColorMode}
-              aria-label="Toggle theme"
-              color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
-              variant="ghost"
-            />
+  <Flex
+    display="flex" // Unified display for simplicity
+    justify="flex-end"
+    gap={2}
+    alignItems="center"
+    flexShrink={0} // Prevents the buttons from shrinking
+  >
+    {/* Desktop-only button for color mode toggle */}
+    <IconButton
+      display={{ base: 'none', md: 'flex' }}
+      icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
+      onClick={toggleColorMode}
+      aria-label="Toggle theme"
+      color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
+      variant="ghost"
+    />
 
-            <Flex display={{ base: 'flex', md: 'flex' }} wrap="wrap" justify="flex-end" gap={2} alignItems="center">
-              {surahInfo && (
-                <Tooltip label="Bulk Ayah Selection">
-                  <IconButton
-                    icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
-                    onClick={() => {
-                      setIsBulkMode(!isBulkMode);
-                      setSelectedAyahs([]);
-                      stopAudio();
-                      if (surahInfo) {
-                        setAyahRange([1, surahInfo.numberOfAyahs]);
-                      } else {
-                        setAyahRange([1, 1]);
-                      }
-                    }}
-                    colorScheme={isBulkMode ? "blue" : "gray"}
-                    aria-label="Bulk mode"
-                  />
-                </Tooltip>
-              )}
-            </Flex>
+    {surahInfo && (
+      <Tooltip label="Bulk Ayah Selection">
+        <IconButton
+          icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
+          onClick={() => {
+            setIsBulkMode(!isBulkMode);
+            setSelectedAyahs([]);
+            stopAudio();
+            if (surahInfo) {
+              setAyahRange([1, surahInfo.numberOfAyahs]);
+            } else {
+              setAyahRange([1, 1]);
+            }
+          }}
+          colorScheme={isBulkMode ? 'blue' : 'gray'}
+          aria-label="Bulk mode"
+        />
+      </Tooltip>
+    )}
 
-            <Tooltip label="View Favorite Surah's">
-              <IconButton
-                icon={<FaHeart color={favorites.length > 0 ? "red" : "gray"} />}
-                onClick={onFavoritesOpen}
-                aria-label="Favorites"
-              />
-            </Tooltip>
+    <Tooltip label="View Favorite Surah's">
+      <IconButton
+        icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
+        onClick={onFavoritesOpen}
+        aria-label="Favorites"
+      />
+    </Tooltip>
 
-            <Tooltip label="View Saved Ayah Sets">
-              <IconButton
-                icon={<FaRegClock color={memorizationSets.length > 0 ? "green" : "gray"} />}
-                onClick={onMemorizationSetsOpen}
-                aria-label="Saved Memorization Sets"
-              />
-            </Tooltip>
-            <Button
-              display={{ base: 'none', md: 'block' }}
-              leftIcon={<MdSettings />}
-              onClick={onOpen}
-              bg={settingsButtonBg}
-              color={settingsButtonColor}
-              _hover={{ bg: settingsButtonHoverBg }}
-            >
-              Settings
-            </Button>
+    <Tooltip label="View Saved Ayah Sets">
+      <IconButton
+        icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
+        onClick={onMemorizationSetsOpen}
+        aria-label="Saved Memorization Sets"
+      />
+    </Tooltip>
 
-            <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={2}>
-              <IconButton
-                icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
-                onClick={toggleColorMode}
-                aria-label="Toggle theme"
-                color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
-                variant="ghost"
-              />
-              <IconButton
-                icon={<MdMenu />}
-                aria-label="Open Menu"
-                onClick={onOpen}
-                bg={mobileMenuButtonBg}
-                color={mobileMenuButtonColor}
-                _hover={{ bg: mobileMenuButtonHoverBg }}
-              />
-            </Flex>
-          </Flex>
-        </Flex>
+    {/* Desktop-only settings button */}
+    <Button
+      display={{ base: 'none', md: 'flex' }}
+      leftIcon={<MdSettings />}
+      onClick={onOpen}
+      bg={settingsButtonBg}
+      color={settingsButtonColor}
+      _hover={{ bg: settingsButtonHoverBg }}
+    >
+      Settings
+    </Button>
+
+    {/* Mobile-only menu and theme toggle */}
+    <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={2}>
+      <IconButton
+        icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
+        onClick={toggleColorMode}
+        aria-label="Toggle theme"
+        color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
+        variant="ghost"
+      />
+      <IconButton
+        icon={<MdMenu />}
+        aria-label="Open Menu"
+        onClick={onOpen}
+        bg={mobileMenuButtonBg}
+        color={mobileMenuButtonColor}
+        _hover={{ bg: mobileMenuButtonHoverBg }}
+      />
+    </Flex>
+  </Flex>
+</Flex>
+      
 
         {/* ✅ Updated Fixed Header */}
         {showHeader && surahInfo && (
