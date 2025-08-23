@@ -1,3 +1,5 @@
+// App.js
+
 import React, { useState } from 'react';
 import {
   ChakraProvider,
@@ -17,15 +19,11 @@ import TafsirsPage from './TafsirsPage';
 import Electrical from './electrical';
 import SplashScreen from './SplashScreen';
 
-// Extend the Chakra UI theme to include color mode configuration and custom font
+// Extend the Chakra UI theme without font definitions
 const customTheme = extendTheme({
   config: {
     initialColorMode: 'light',
     useSystemColorMode: false,
-  },
-  fonts: {
-    heading: 'Inter, sans-serif',
-    body: 'Inter, sans-serif',
   },
   colors: {
     light: {
@@ -47,39 +45,18 @@ const customTheme = extendTheme({
       optionColor: '#e2e8f0',
     },
     brand: {
-      primary: '#1a73e8', // A strong blue for primary actions
-      secondary: '#0F4C81', // A darker shade for accents
+      primary: '#1a73e8',
+      secondary: '#0F4C81',
     },
   },
 });
 
-// A simple placeholder component for AyahOptionsPage. 
-// You should create a separate file named AyahOptionsPage.js and move this content there.
 const AyahOptionsPage = () => {
     const navigate = useNavigate();
-
-    // In a real application, you would get the ayah data from a state or URL parameter
-    const ayahText = "Example Ayah Text...";
-
-    const handleCopy = () => {
-        // You would use a library or the browser's clipboard API to copy the text
-        alert("Ayah copied to clipboard!"); 
-    };
-
-    const handleShare = () => {
-        // Implement share functionality
-        alert("Share functionality triggered!");
-    };
-
-    const handleTafsir = () => {
-        // Navigate back to the tafsir page
-        navigate('/tafsirs');
-    };
-    
-    // The "Back" button allows the user to return to the QuranReaderPage
-    const handleBack = () => {
-        navigate(-1);
-    };
+    const handleCopy = () => { alert("Ayah copied to clipboard!"); };
+    const handleShare = () => { alert("Share functionality triggered!"); };
+    const handleTafsir = () => { navigate('/tafsirs'); };
+    const handleBack = () => { navigate(-1); };
 
     return (
         <Box p={4} maxW="md" mx="auto" mt={8} borderWidth="1px" borderRadius="lg" overflow="hidden" boxShadow="md">
@@ -94,7 +71,6 @@ const AyahOptionsPage = () => {
     );
 };
 
-
 const MainAppContent = () => {
   const { colorMode, toggleColorMode } = useColorMode();
   const bgColor = useColorModeValue('light.background', 'dark.background');
@@ -102,7 +78,6 @@ const MainAppContent = () => {
 
   return (
     <Box bg={bgColor} color={textColor} minH="100vh">
-      <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
       <Container maxW="container.lg" py={2} px={4}>
         <BrowserRouter>
           <Routes>
@@ -111,7 +86,6 @@ const MainAppContent = () => {
             <Route path="/translations" element={<TranslationsPage />} />
             <Route path="/tafsirs" element={<TafsirsPage />} />
             <Route path="/electrical" element={<Electrical />} />
-            {/* NEW ROUTE for the Ayah options page */}
             <Route path="/ayah-options" element={<AyahOptionsPage />} />
           </Routes>
         </BrowserRouter>
@@ -121,17 +95,11 @@ const MainAppContent = () => {
 };
 
 const App = () => {
-  // State to control the visibility of the splash screen
   const [showSplash, setShowSplash] = useState(true);
-
-  // A function to hide the splash screen
-  const handleSplashFinish = () => {
-    setShowSplash(false);
-  };
+  const handleSplashFinish = () => { setShowSplash(false); };
 
   return (
     <ChakraProvider theme={customTheme}>
-      {/* Conditionally render the SplashScreen or the main app content */}
       {showSplash ? (
         <SplashScreen onFinish={handleSplashFinish} />
       ) : (

@@ -17,11 +17,15 @@
   --link-color-dark: #90cdf4;       /* Lighter blue for dark mode links */
 }
 
+/* 🛑 FIX: Load the fonts globally using @import */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Scheherazade+New&display=swap');
+
 /* Apply global styles based on the current theme */
 body {
   background-color: var(--background-color-light);
   color: var(--text-color-light);
   transition: background-color 0.3s ease, color 0.3s ease;
+  font-family: 'Scheherazade New', 'Inter', sans-serif;
 }
 
 [data-theme='dark'] body {
@@ -77,4 +81,9 @@ body {
   to {
     transform: rotate(360deg);
   }
+}
+
+/* 🛑 NEW: A class to target markdown content with a high-specificity rule */
+.tafsir-content-wrapper * {
+  font-family: 'Scheherazade New', 'Inter', sans-serif !important;
 }
