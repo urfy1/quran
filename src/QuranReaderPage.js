@@ -29,7 +29,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const [currentReciter, setCurrentReciter] = useState('ar.alafasy');
   const [arabicScript, setArabicScript] = useState('quran-uthmani');
   const [selectedFont, setSelectedFont] = useState('KFGQPC HAFS Uthmanic Script Regular');
-  const [arabicFontSize, setArabicFontSize] = useState(45);
+  const [arabicFontSize, setArabicFontSize] = useState(35);
   const [translationFontSize, setTranslationFontSize] = useState(16);
 
   const [favorites, setFavorites] = useState([]);
