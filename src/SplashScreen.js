@@ -1,135 +1,180 @@
-import React, { useEffect, useState } from 'react';
-import { Box, Heading, Text, Center, keyframes, useColorModeValue, Image } from '@chakra-ui/react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 
-// Define keyframe animations for both fade-in and fade-out
-const fadeIn = keyframes`
-  from {
-    opacity: 0;
-    transform: scale(0.9);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-`;
-
-// Simple fade-out for the entire screen
-const fadeOut = keyframes`
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-`;
-
-// Keyframe animation for text that grows and fades out
-const growAndFadeOut = keyframes`
-  from {
-    opacity: 1;
-    transform: scale(1.1); /* Starts where continuousGrow leaves off */
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.5);
-  }
-`;
-
-// NEW: Keyframe animation for the text to grow continuously
-const continuousGrow = keyframes`
-  from {
-    transform: scale(1);
-  }
-  to {
-    transform: scale(1.1);
-  }
-`;
+const SKIP_SPLASH_KEY = 'qalamquran_skip_splash';
 
 const SplashScreen = ({ onFinish }) => {
-  const [isReady, setIsReady] = useState(false);
-  const [isFadingOut, setIsFadingOut] = useState(false);
-
-  const color = useColorModeValue('quran.darkGreen', 'quran.gold');
-  const bgColor = useColorModeValue('gray.50', 'gray.900');
-  const textColor = useColorModeValue('gray.600', 'gray.400');
+  const [dontShowAgain, setDontShowAgain] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const dontShowRef = useRef(false);
+  const onFinishRef = useRef(onFinish);
 
   useEffect(() => {
-    // First, let the fade-in animation complete
-    const fadeInTimer = setTimeout(() => {
-      setIsReady(true);
-    }, 800);
+    dontShowRef.current = dontShowAgain;
+  }, [dontShowAgain]);
 
-    return () => clearTimeout(fadeInTimer);
+  useEffect(() => {
+    onFinishRef.current = onFinish;
+  }, [onFinish]);
+
+  const completeSplash = () => {
+    try {
+      if (dontShowRef.current) {
+        window.localStorage.setItem(SKIP_SPLASH_KEY, 'true');
+      }
+    } catch {
+      // Ignore storage errors in restricted browsing modes
+    }
+    onFinishRef.current?.();
+  };
+
+  useEffect(() => {
+    const fadeTimer = window.setTimeout(() => setClosing(true), 1900);
+    const doneTimer = window.setTimeout(completeSplash, 2350);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(doneTimer);
+    };
   }, []);
 
-  useEffect(() => {
-    if (isReady) {
-      // After the fade-in is complete, wait for the desired 3 seconds
-      const mainTimer = setTimeout(() => {
-        setIsFadingOut(true);
-      }, 3000);
-
-      return () => clearTimeout(mainTimer);
-    }
-  }, [isReady]);
-
-  useEffect(() => {
-    // Once the fade-out state is triggered, wait for the animation to finish
-    if (isFadingOut) {
-      const fadeOutTimer = setTimeout(() => {
-        onFinish();
-      }, 500);
-
-      return () => clearTimeout(fadeOutTimer);
-    }
-  }, [isFadingOut, onFinish]);
-
-  if (!isReady && !isFadingOut) {
-    return null;
-  }
-  
   return (
-    <Center
-      className="splash-screen"
-      width="100vw"
-      height="100vh"
-      position="fixed"
-      top="0"
-      left="0"
-      zIndex="9999"
-      bg={bgColor}
-      flexDirection="column"
-      animation={isFadingOut ? `${fadeOut} 0.5s ease-in-out forwards` : `${fadeIn} 0.8s ease-in-out forwards`}
-    >
-      <Box textAlign="center">
-        {/* UPDATED: Image source to quran.png from the public folder */}
-        <Image 
-          src="/quran.png"
-          alt="Quran Reader Logo"
-          mb={8}
-          maxW="200px"
-          mx="auto"
-        />
-        
-        <Box
-          // Conditionally apply the grow animations
-          animation={isReady && !isFadingOut ? `${continuousGrow} 3s ease-in-out forwards` : isFadingOut ? `${growAndFadeOut} 0.5s ease-in-out forwards` : 'none'}
-        >
-          <Heading
-            as="h1"
-            size="2xl"
-            fontWeight="bold"
-            mb={4}
-            color={color}
+    <div className={`qq-splash ${closing ? 'is-closing' : ''}`}>
+      <style>{`
+        .qq-splash {
+          position: fixed;
+          inset: 0;
+          z-index: 9999;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 24px;
+          background:
+            radial-gradient(circle at 50% 18%, rgba(16, 185, 129, 0.18), transparent 55%),
+            #060b12;
+          color: #f1f5f9;
+          font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+          opacity: 1;
+          transition: opacity 0.35s ease;
+        }
+        .qq-splash.is-closing {
+          opacity: 0;
+          pointer-events: none;
+        }
+        .qq-splash-card {
+          width: 100%;
+          max-width: 380px;
+          padding: 32px 28px;
+          border-radius: 20px;
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          background: rgba(15, 23, 42, 0.92);
+          box-shadow: 0 24px 60px rgba(0, 0, 0, 0.55);
+          text-align: center;
+        }
+        .qq-splash-icon {
+          width: 52px;
+          height: 52px;
+          margin: 0 auto 16px;
+          border-radius: 14px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          background: rgba(16, 185, 129, 0.14);
+          border: 1px solid rgba(52, 211, 153, 0.3);
+          color: #6ee7b7;
+        }
+        .qq-splash-kicker {
+          margin: 0;
+          font-size: 11px;
+          font-weight: 600;
+          letter-spacing: 0.22em;
+          text-transform: uppercase;
+          color: #6ee7b7;
+        }
+        .qq-splash-title {
+          margin: 6px 0 0;
+          font-size: 28px;
+          font-weight: 700;
+          letter-spacing: -0.02em;
+          color: #ffffff;
+        }
+        .qq-splash-subtitle {
+          margin: 10px 0 0;
+          font-size: 14px;
+          line-height: 1.5;
+          color: #94a3b8;
+        }
+        .qq-splash-btn {
+          margin-top: 24px;
+          width: 100%;
+          padding: 12px 16px;
+          border: 0;
+          border-radius: 12px;
+          background: #10b981;
+          color: #04130e;
+          font-size: 14px;
+          font-weight: 600;
+          cursor: pointer;
+          transition: background 0.15s ease;
+        }
+        .qq-splash-btn:hover {
+          background: #34d399;
+        }
+        .qq-splash-check {
+          margin-top: 16px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 8px;
+          font-size: 12px;
+          color: #94a3b8;
+          cursor: pointer;
+          user-select: none;
+        }
+        .qq-splash-check input {
+          width: 15px;
+          height: 15px;
+          margin: 0;
+          accent-color: #10b981;
+          cursor: pointer;
+        }
+      `}</style>
+
+      <div className="qq-splash-card">
+        <div className="qq-splash-icon">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            aria-hidden="true"
           >
-            AdQuran
-          </Heading>
-          <Text fontSize="xl" color={textColor}>
-            Loading...
-          </Text>
-        </Box>
-      </Box>
-    </Center>
+            <path d="M12 19l7-7 2 2-7 7-3 1 1-3z" />
+            <path d="M18 13l-5-5" />
+            <path d="M4 20h6" />
+          </svg>
+        </div>
+
+        <p className="qq-splash-kicker">Bismillah</p>
+        <h1 className="qq-splash-title">QalamQuran</h1>
+        <p className="qq-splash-subtitle">
+          Focused recitation, tafsir, and picking up right where you left off.
+        </p>
+
+        <button type="button" className="qq-splash-btn" onClick={completeSplash}>
+          Continue to Reader
+        </button>
+
+        <label className="qq-splash-check">
+          <input
+            type="checkbox"
+            checked={dontShowAgain}
+            onChange={(e) => setDontShowAgain(e.target.checked)}
+          />
+          <span>Don&apos;t show splash screen on startup</span>
+        </label>
+      </div>
+    </div>
   );
 };
 

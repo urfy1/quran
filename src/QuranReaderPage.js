@@ -219,13 +219,13 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const optionColor = useColorModeValue('gray.800', 'dark.optionColor');
   const grayTextColor = useColorModeValue('gray.600', 'gray.400');
   const arabicTextColor = useColorModeValue('darkGreen', 'gold');
-  const settingsButtonBg = useColorModeValue('darkGreen', 'gold');
-  const settingsButtonColor = useColorModeValue('white', 'black');
-  const settingsButtonHoverBg = useColorModeValue('gray.600', 'gray.700');
-  const mobileMenuButtonBg = useColorModeValue('darkGreen', 'gold');
-  const mobileMenuButtonColor = useColorModeValue('white', 'black');
-  const mobileMenuButtonHoverBg = useColorModeValue('gray.600', 'gray.700');
-  const scrollButtonBg = useColorModeValue('darkGreen', 'gold');
+  const settingsButtonBg = useColorModeValue('darkGreen', '#10b981');
+  const settingsButtonColor = useColorModeValue('white', '#04130e');
+  const settingsButtonHoverBg = useColorModeValue('gray.600', '#34d399');
+  const mobileMenuButtonBg = useColorModeValue('darkGreen', 'whiteAlpha.200');
+  const mobileMenuButtonColor = useColorModeValue('white', '#6ee7b7');
+  const mobileMenuButtonHoverBg = useColorModeValue('gray.600', 'whiteAlpha.300');
+  const scrollButtonBg = useColorModeValue('darkGreen', '#10b981');
   const scrollButtonColor = useColorModeValue('white', 'white');
   const scrollButtonShadow = useColorModeValue('lg', 'lg');
   const optionBg = useColorModeValue('white', '#2d3748');
@@ -1209,7 +1209,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
       <Box w="full" minH="100vh" py={6} px={{ base: 2, md: 4 }}>
         <Flex justify="space-between" align="center" mb={6} flexDirection="row" gap={2}>
           <Heading size="xl" color={headingColor}>
-            AdQuran
+            QalamQuran
           </Heading>
 
           <Flex
