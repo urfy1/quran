@@ -1,0 +1,250 @@
+{
+  "ok": true,
+  "ts": "2026-12-20T21:31:43Z",
+  "hygiene_warnings": [],
+  "static_checks": [
+    {
+      "name": "exists:QuranReaderPage.js",
+      "passed": true,
+      "details": "C:\\Users\\urfan\\OneDrive\\Documents\\quran\\quran1\\quran-clean\\src\\QuranReaderPage.js"
+    },
+    {
+      "name": "exists:useQuranAudio.js",
+      "passed": true,
+      "details": "C:\\Users\\urfan\\OneDrive\\Documents\\quran\\quran1\\quran-clean\\src\\useQuranAudio.js"
+    },
+    {
+      "name": "exists:AyahCard.js",
+      "passed": true,
+      "details": "C:\\Users\\urfan\\OneDrive\\Documents\\quran\\quran1\\quran-clean\\src\\AyahCard.js"
+    },
+    {
+      "name": "jumpLockRef_before_useQuranAudio",
+      "passed": true,
+      "details": "lock_pos=5362, audio_pos=13134"
+    },
+    {
+      "name": "modal_returnFocusOnClose_false",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "instant_jump_scroll",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "overflow_anchor_guard",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "isPlaying_destructured",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "executeJumpToAyah_audio_handoff",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "executeJumpToAyah_deps_complete",
+      "passed": true,
+      "details": "found_count=5/5"
+    },
+    {
+      "name": "useQuranAudio_jumpLockRef_guarded",
+      "passed": true,
+      "details": "mentions=5"
+    },
+    {
+      "name": "jumpRetryTimerRef_cleanup",
+      "passed": true,
+      "details": ""
+    },
+    {
+      "name": "no_mojibake_in_core_files",
+      "passed": true,
+      "details": "hits=[]"
+    }
+  ],
+  "browser_checks": [
+    {
+      "name": "modal_cancel_preserves_scroll",
+      "passed": true,
+      "details": "0 -> 0"
+    },
+    {
+      "name": "clamp_0",
+      "passed": true,
+      "details": "{\"scrollY\": 0, \"docHeight\": 7184, \"cards\": 20}"
+    },
+    {
+      "name": "clamp_-5",
+      "passed": true,
+      "details": "{\"scrollY\": 0, \"docHeight\": 7184, \"cards\": 20}"
+    },
+    {
+      "name": "clamp_9999",
+      "passed": true,
+      "details": "{\"scrollY\": 118567, \"docHeight\": 119467, \"cards\": 286}"
+    },
+    {
+      "name": "jump_target_25_holds_scroll",
+      "passed": true,
+      "details": "scrollY=[8505, 8505, 8505, 8505, 8505, 8505], writes=0"
+    },
+    {
+      "name": "jump_target_25_no_scroll_writes",
+      "passed": true,
+      "details": "writes=0"
+    },
+    {
+      "name": "jump_target_100_holds_scroll",
+      "passed": true,
+      "details": "scrollY=[38134, 38134, 38134, 38134, 38134, 38134], writes=0"
+    },
+    {
+      "name": "jump_target_100_no_scroll_writes",
+      "passed": true,
+      "details": "writes=0"
+    },
+    {
+      "name": "audio_active_jump_triggered_media",
+      "passed": true,
+      "details": "play_calls=0 audio_reqs=5 handoff={'targetDataPlaying': 'true', 'stopButtons': 1, 'playingCards': 1}"
+    },
+    {
+      "name": "no_console_errors",
+      "passed": true,
+      "details": "[]"
+    },
+    {
+      "name": "no_page_errors",
+      "passed": true,
+      "details": "[]"
+    }
+  ],
+  "artifacts": {
+    "targets": {
+      "clamp_0": {
+        "scrollY": 0,
+        "docHeight": 7184,
+        "cards": 20
+      },
+      "clamp_-5": {
+        "scrollY": 0,
+        "docHeight": 7184,
+        "cards": 20
+      },
+      "clamp_9999": {
+        "scrollY": 118567,
+        "docHeight": 119467,
+        "cards": 286
+      },
+      "jump_target_25": {
+        "snaps": [
+          {
+            "ms": 150,
+            "scrollY": 8505,
+            "cards": 286,
+            "top": 248
+          },
+          {
+            "ms": 500,
+            "scrollY": 8505,
+            "cards": 286,
+            "top": 248
+          },
+          {
+            "ms": 1200,
+            "scrollY": 8505,
+            "cards": 286,
+            "top": 248
+          },
+          {
+            "ms": 2200,
+            "scrollY": 8505,
+            "cards": 286,
+            "top": 248
+          },
+          {
+            "ms": 3800,
+            "scrollY": 8505,
+            "cards": 286,
+            "top": 248
+          },
+          {
+            "ms": 5000,
+            "scrollY": 8505,
+            "cards": 286,
+            "top": 248
+          }
+        ],
+        "events_count": 0,
+        "scroll_writes": [],
+        "audio_srcs": null
+      },
+      "jump_target_100": {
+        "snaps": [
+          {
+            "ms": 150,
+            "scrollY": 38134,
+            "cards": 286,
+            "top": 349
+          },
+          {
+            "ms": 500,
+            "scrollY": 38134,
+            "cards": 286,
+            "top": 349
+          },
+          {
+            "ms": 1200,
+            "scrollY": 38134,
+            "cards": 286,
+            "top": 349
+          },
+          {
+            "ms": 2200,
+            "scrollY": 38134,
+            "cards": 286,
+            "top": 349
+          },
+          {
+            "ms": 3800,
+            "scrollY": 38134,
+            "cards": 286,
+            "top": 349
+          },
+          {
+            "ms": 5000,
+            "scrollY": 38134,
+            "cards": 286,
+            "top": 349
+          }
+        ],
+        "events_count": 0,
+        "scroll_writes": [],
+        "audio_srcs": null
+      }
+    },
+    "audio_active_jump": {
+      "jumped": true,
+      "media_play_calls": [],
+      "audio_requests": [
+        "https://everyayah.com/data/Alafasy_128kbps/002001.mp3",
+        "https://everyayah.com/data/Alafasy_128kbps/002002.mp3",
+        "https://everyayah.com/data/Alafasy_128kbps/002002.mp3",
+        "https://everyayah.com/data/Alafasy_128kbps/002100.mp3",
+        "https://everyayah.com/data/Alafasy_128kbps/002101.mp3"
+      ],
+      "handoff_state": {
+        "targetDataPlaying": "true",
+        "stopButtons": 1,
+        "playingCards": 1
+      }
+    }
+  }
+}

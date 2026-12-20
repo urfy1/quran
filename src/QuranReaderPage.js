@@ -1,28 +1,139 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import axios from "axios";
 import {
-  Box, Select, Card, CardBody, Heading, Text, Stack, Center, IconButton,
-  Tooltip, useToast, Grid, GridItem, Flex, Spinner, useDisclosure, useColorModeValue,
-  Button, FormControl, FormLabel, Wrap, WrapItem, Tag, TagLabel, TagLeftIcon, RangeSlider,
-  RangeSliderTrack, RangeSliderFilledTrack, RangeSliderThumb,
+  Box,
+  Select,
+  Card,
+  CardBody,
+  Heading,
+  Text,
+  Stack,
+  Center,
+  IconButton,
+  Tooltip,
+  useToast,
+  Grid,
+  GridItem,
+  Flex,
+  Spinner,
+  useDisclosure,
+  useColorModeValue,
+  Button,
+  FormControl,
+  FormLabel,
+  Wrap,
+  WrapItem,
+  Tag,
+  TagLabel,
+  TagLeftIcon,
+  RangeSlider,
+  RangeSliderTrack,
+  RangeSliderFilledTrack,
+  RangeSliderThumb,
+  Modal,
+  ModalOverlay,
+  ModalContent,
+  ModalHeader,
+  ModalCloseButton,
+  ModalBody,
+  ModalFooter,
+  HStack
 } from '@chakra-ui/react';
-import { useLocation, useNavigate } from "react-router-dom";
-import { Howl } from 'howler';
-import { FaPlay, FaPause, FaStop, FaHeart, FaRegHeart, FaSun, FaMoon, FaShare, FaRegClock, FaArrowUp, FaLanguage } from 'react-icons/fa';
+import { useLocation, useNavigate } from 'react-router-dom';
+import useQuranAudio from './useQuranAudio';
+import {
+  FaHeart,
+  FaRegHeart,
+  FaSun,
+  FaMoon,
+  FaShare,
+  FaRegClock,
+  FaArrowUp,
+  FaLanguage,
+} from 'react-icons/fa';
 import { MdSettings, MdBookmark, MdBookmarkBorder, MdMenu } from 'react-icons/md';
 import localforage from 'localforage';
+import axios from 'axios';
 import AyahCard from './AyahCard';
 import * as UI from './UIComponents';
+import { SurahCompleteModal } from './UIComponents';
+
+import { buildAyahShareUrl, shareAyahLink, downloadAudioFile } from './utils/quranShareDownload';
+const API_BASE_URL = 'https://api.alquran.cloud/v1';
+const ITEMS_PER_PAGE = 20;
+
+const TRANSLATION_NAMES = {
+  'en.pickthall': 'Pickthall',
+  'en.yusufali': 'Yusuf Ali',
+  'en.sahih': 'Sahih International',
+  'en.transliteration': 'Transliteration',
+  'ur.maududi': 'Maududi (Urdu)',
+  'fr.hamidullah': 'Hamidullah (French)',
+  'bn.bengali': 'Muhiuddin Khan (Bengali)',
+  'zh.jian': 'Ma Jian (Chinese)',
+  'de.aburida': 'Abu Rida (German)',
+  'hi.hindi': 'Suhel Farooq Khan and Saifur Rahman Nadwi (Hindi)',
+  'it.piccardo': 'Hamza Roberto Piccardo (Italian)',
+  'so.abduh': 'Mahmud Muhammad Abduh (Somalian)',
+  'ru.kuliev': 'Elmir Kuliev (Russian)',
+  'es.cortes': 'Julio Cortes (Spanish)',
+  'tr.diyanet': 'Diyanet Isleri Baskanligi (Turkish)',
+  'id.indonesian': 'Bahasa (Indonesia)',
+};
+
+const TAFSIR_NAMES = {
+  'Ibn Kathir': 'Ibn Kathir',
+  'Maarif Ul Quran': 'Maarif Ul Quran',
+  'Tazkirul Quran': 'Tazkirul Quran',
+};
+
+const createDebouncedFn = (func, delay) => {
+  let timeoutId = null;
+  const debounced = (...args) => {
+    if (timeoutId) clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => func(...args), delay);
+  };
+  debounced.cancel = () => {
+    if (timeoutId) {
+      clearTimeout(timeoutId);
+      timeoutId = null;
+    }
+  };
+  return debounced;
+};
 
 const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const [selectedSurahData, setSelectedSurahData] = useState(null);
   const [surahs, setSurahs] = useState([]);
   const [surahNumber, setSurahNumber] = useState(null);
   const [surahInfo, setSurahInfo] = useState(null);
+  const [playedAyahs, setPlayedAyahs] = useState(() => new Set());
+  const markAyahPlayed = useCallback((ayahKey) => {
+    if (!ayahKey) return;
+    setPlayedAyahs((prev) => {
+      const next = prev instanceof Set ? new Set(prev) : new Set(Array.isArray(prev) ? prev : []);
+      if (next.has(ayahKey)) return prev;
+      next.add(ayahKey);
+      return next;
+    });
+  }, []);
+
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const { isOpen: isFavoritesOpen, onOpen: onFavoritesOpen, onClose: onFavoritesClose } = useDisclosure();
-  const { isOpen: isMemorizationSetsOpen, onOpen: onMemorizationSetsOpen, onClose: onMemorizationSetsClose } = useDisclosure();
-  const { isOpen: isMenuOpen, onOpen: onMenuOpen, onClose: onMenuClose } = useDisclosure();
+  const settingsTargetAyahNumRef = useRef(null);
+  const prevSettingsOpenRef = useRef(false);
+
+  const handleSettingsClose = useCallback(() => {
+    onClose();
+  }, [onClose]);
+  const {
+    isOpen: isFavoritesOpen,
+    onOpen: onFavoritesOpen,
+    onClose: onFavoritesClose,
+  } = useDisclosure();
+  const {
+    isOpen: isMemorizationSetsOpen,
+    onOpen: onMemorizationSetsOpen,
+    onClose: onMemorizationSetsClose,
+  } = useDisclosure();
 
   const [selectedTafsirs, setSelectedTafsirs] = useState(['Ibn Kathir']);
   const [currentLanguages, setCurrentLanguages] = useState(['en.sahih']);
@@ -31,89 +142,77 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const [selectedFont, setSelectedFont] = useState('KFGQPC HAFS Uthmanic Script Regular');
   const [arabicFontSize, setArabicFontSize] = useState(35);
   const [translationFontSize, setTranslationFontSize] = useState(16);
+  const [tempArabicFontSize, setTempArabicFontSize] = useState(35);
+  const [tempTranslationFontSize, setTempTranslationFontSize] = useState(16);
 
   const [favorites, setFavorites] = useState([]);
   const [favoritesLoaded, setFavoritesLoaded] = useState(false);
   const [memorizationSets, setMemorizationSets] = useState([]);
   const [setsLoaded, setSetsLoaded] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
-  const [cachedAyahAudio, setCachedAyahAudio] = useState(new Set());
-  const [audioCacheLoaded, setAudioCacheLoaded] = useState(false);
-
-  const [cachedSurahs, setCachedSurahs] = useState(new Set());
-
+  const [cachedSurahs, setCachedSurahs] = useState(() => new Set());
   const [linkParams, setLinkParams] = useState(null);
-
-  const { isOpen: isEndOfSurahPromptOpen, onOpen: onEndOfSurahPromptOpen, onClose: onEndOfSurahPromptClose } = useDisclosure();
-  const [timerId, setTimerId] = useState(null);
-
+  const [resumedAyahNumber, setResumedAyahNumber] = useState(null);
   const [visibleTafsirAyah, setVisibleTafsirAyah] = useState(null);
-  const [replayCount, setReplayCount] = useState(1);
-  const [currentReplayLoop, setCurrentReplayLoop] = useState(0);
-  const replayLoopRef = useRef(currentReplayLoop);
-
-  useEffect(() => {
-    replayLoopRef.current = currentReplayLoop;
-  }, [currentReplayLoop]);
-
   const [showScrollToTop, setShowScrollToTop] = useState(false);
-
-  // ✅ New state to manage the visibility and opacity of the fixed header
   const [showHeader, setShowHeader] = useState(false);
   const [headerOpacity, setHeaderOpacity] = useState(0);
+  const [isSurahCompleteModalOpen, setIsSurahCompleteModalOpen] = useState(false);
 
   const btnRef = useRef();
+  const autoPlayNextSurahRef = useRef(false);
+  const resumePositionRef = useRef(null);
+  const isDraggingRangeRef = useRef(false);
+  const pendingShareLinkRef = useRef(null);
+  const linkParamsRef = useRef(null);
+  const jumpLockRef = useRef({ target: null, until: 0 });
+  const jumpSeqRef = useRef(0);
+  const jumpRetryTimerRef = useRef(null);
+
+  useEffect(() => {
+    setResumedAyahNumber(null);
+  }, [surahNumber]);
+
+  useEffect(() => {
+    linkParamsRef.current = linkParams;
+  }, [linkParams]);
+  const initialShareLinkRef = useRef((() => {
+    try {
+      const search = window.location.search || '';
+      if (!search) return null;
+      const params = new URLSearchParams(search);
+      const surahNum = parseInt(params.get('surah') || '', 10);
+      const startAyah = parseInt(params.get('start') || '', 10);
+      const endAyah = parseInt(params.get('end') || '', 10);
+      if (!Number.isNaN(surahNum) && !Number.isNaN(startAyah) && !Number.isNaN(endAyah)) {
+        return { surahNum, startAyah, endAyah };
+      }
+    } catch {
+      // ignore malformed URL query string
+    }
+    return null;
+  })());
   const toast = useToast();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [selectedAyahs, setSelectedAyahs] = useState([]);
   const [isBulkMode, setIsBulkMode] = useState(false);
+  const [showRangeBox, setShowRangeBox] = useState(false);
   const [ayahRange, setAyahRange] = useState([1, 1]);
 
-  const [isLoadingSurahs, setIsLoadingSurahs] = useState(true);
   const [isLoadingAyahs, setIsLoadingAyahs] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
-
-  const currentSoundRef = useRef(null);
-  const nextSoundRef = useRef(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentlyPlayingAyahIndex, setCurrentlyPlayingAyahIndex] = useState(null);
   const ayahRefs = useRef({});
 
-  const [audioHowl, setAudioHowl] = useState(null);
+  const [allAyahs, setAllAyahs] = useState([]);
+  const [visibleAyahs, setVisibleAyahs] = useState([]);
 
   const highlightColor = useColorModeValue('yellow.100', 'blue.700');
-
-  const everyAyahReciterMap = useMemo(() => ({
-    'ar.alafasy': 'Alafasy_128kbps',
-    'ar.abdulbasit': 'Abdul_Basit_Murattal_192kbps',
-    'ar.husary': 'Husary_128kbps',
-    'ar.ayyoub': 'Muhammad_Ayyoub_128kbps',
-    'ar.qatami': 'Nasser_Alqatami_128kbps',
-    'ar.dussary': 'Yasser_Ad-Dussary_128kbps',
-    'ar.hani': 'Hani_Rifai_192kbps',
-    'ar.tunaiji': 'khalefa_al_tunaiji_64kbps',
-    'ar.juhany': 'Abdullaah_3awwaad_Al-Juhaynee_128kbps',
-    'ar.shuraym': 'Saood_ash-Shuraym_64kbps',
-    'ar.sudais': 'Abdurrahmaan_As-Sudais_64kbps',
-    'ar.jaber': 'Ali_Jaber_64kbps',
-    'ar.ajmi': 'ahmed_ibn_ali_al_ajamy_128kbps',
-    'ibrahim_aldosary': 'warsh/warsh_ibrahim_aldosary_128kbps',
-    'ar.ghamadi': 'Ghamadi_40kbps',
-    'ar.maher': 'MaherAlMuaiqly128kbps',
-    'ar.minshawy': 'Minshawy_Murattal_128kbps',
-    'en.walk': 'English/Sahih_Intnl_Ibrahim_Walk_192kbps',
-    'ur.khan': 'translations/urdu_shamshad_ali_khan_46kbps',
-    'bosnian': 'translations/besim_korkut_ajet_po_ajet',
-    'persian': 'translations/Makarem_Kabiri_16Kbps',
-  }), []);
-
   const headingColor = useColorModeValue('darkGreen', 'gold');
-  const surahInfoBg = useColorModeValue('blue.50', 'blue.900');
-  const surahInfoTextColor = useColorModeValue('darkGreen', 'gold');
-  const bulkModeBoxBg = useColorModeValue('gray.50', 'gray.700');
   const modalBg = useColorModeValue('white', 'gray.700');
+  const bulkModeBoxBg = useColorModeValue('gray.50', 'gray.700');
   const borderColor = useColorModeValue('gray.200', 'gray.600');
   const inputBg = useColorModeValue('white', 'dark.inputBg');
   const inputBorder = useColorModeValue('gray.200', 'gray.600');
@@ -129,652 +228,580 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const scrollButtonBg = useColorModeValue('darkGreen', 'gold');
   const scrollButtonColor = useColorModeValue('white', 'white');
   const scrollButtonShadow = useColorModeValue('lg', 'lg');
-  const cachedSurahColor = useColorModeValue('gray.400', 'gray.500');
   const optionBg = useColorModeValue('white', '#2d3748');
 
-  const API_BASE_URL = 'https://api.alquran.cloud/v1';
-
-  const translationNames = {
-    'en.pickthall': "Pickthall",
-    'en.yusufali': "Yusuf Ali",
-    'en.sahih': "Sahih International",
-    'en.transliteration': "Transliteration",
-    'ur.maududi': "Maududi (Urdu)",
-    'fr.hamidullah': "Hamidullah (French)",
-    'bn.bengali': "Muhiuddin Khan (Bengali)",
-    'zh.jian': "Ma Jian (Chinese)",
-    'de.aburida': "Abu Rida (German)",
-    'hi.hindi': "Suhel Farooq Khan and Saifur Rahman Nadwi (Hindi)",
-    'it.piccardo': "Hamza Roberto Piccardo (Italian)",
-    'so.abduh': "Mahmud Muhammad Abduh (Somalian)",
-    'ru.kuliev': "Elmir Kuliev (Russian)",
-    'es.cortes': "Julio Cortes (Spanish)",
-    'tr.diyanet': "Diyanet Isleri Baskanligi (Turkish)",
-    'id.indonesian': "Bahasa (Indonesia)"
-  };
-
-  const tafsirNames = useMemo(() => ({
-    'Ibn Kathir': 'Ibn Kathir',
-    'Maarif Ul Quran': 'Maarif Ul Quran',
-    'Tazkirul Quran': 'Tazkirul Quran',
-  }), []);
+  const currentSurah = useMemo(
+    () => surahs.find((s) => s.number === surahNumber),
+    [surahs, surahNumber]
+  );
+  const nextSurah = useMemo(
+    () => (surahNumber ? surahs.find((s) => s.number === surahNumber + 1) : null),
+    [surahs, surahNumber]
+  );
+  const currentSurahName = currentSurah ? currentSurah.englishName : '';
+  const nextSurahName = nextSurah ? nextSurah.englishName : 'End of Quran';
 
   const toggleTafsir = useCallback((ayahNumber) => {
-    setVisibleTafsirAyah(prev => prev === ayahNumber ? null : ayahNumber);
+    setVisibleTafsirAyah((prev) => (prev === ayahNumber ? null : ayahNumber));
   }, []);
 
-  const debounce = (func, delay) => {
-    let timeout;
-    return function(...args) {
-      const context = this;
-      clearTimeout(timeout);
-      timeout = setTimeout(() => func.apply(context, args), delay);
-    };
-  };
-
+  // Load persisted preferences once on mount
   useEffect(() => {
+    let active = true;
     const loadStateFromDb = async () => {
       try {
-        const savedLangs = await localforage.getItem('Qlangs');
-        if (savedLangs) setCurrentLanguages(savedLangs);
-        const savedTafsirs = await localforage.getItem('Qtafsirs');
-        if (savedTafsirs) setSelectedTafsirs(savedTafsirs);
-        const savedReciter = await localforage.getItem('RecitorSet');
-        if (savedReciter) setCurrentReciter(savedReciter);
-        const savedScript = await localforage.getItem('arabicScript');
-        if (savedScript) setArabicScript(savedScript);
-        const savedArabicFontSize = await localforage.getItem('arabicFontSize');
-        if (savedArabicFontSize) setArabicFontSize(savedArabicFontSize);
-        const savedTranslationFontSize = await localforage.getItem('translationFontSize');
-        if (savedTranslationFontSize) setTranslationFontSize(savedTranslationFontSize);
-        const savedFavorites = await localforage.getItem('quranFavorites');
-        if (savedFavorites) setFavorites(savedFavorites);
-        const savedMemorizationSets = await localforage.getItem('quranMemorizationSets');
-        if (savedMemorizationSets) setMemorizationSets(savedMemorizationSets);
-        const savedAudioCache = await localforage.getItem('cachedAyahAudio');
-        if (savedAudioCache) {
-          setCachedAyahAudio(new Set(savedAudioCache));
+        const [
+          savedLangs,
+          savedTafsirs,
+          savedReciter,
+          savedScript,
+          savedArabicFontSize,
+          savedTranslationFontSize,
+          savedFavorites,
+          savedMemorizationSets,
+          savedPlaybackPos,
+        ] = await Promise.all([
+          localforage.getItem('Qlangs'),
+          localforage.getItem('Qtafsirs'),
+          localforage.getItem('RecitorSet'),
+          localforage.getItem('arabicScript'),
+          localforage.getItem('arabicFontSize'),
+          localforage.getItem('translationFontSize'),
+          localforage.getItem('quranFavorites'),
+          localforage.getItem('quranMemorizationSets'),
+          localforage.getItem('lastPlaybackPosition'),
+        ]);
+
+        if (!active) return;
+        if (savedPlaybackPos && savedPlaybackPos.surahNumber && !initialShareLinkRef.current && !window.location.search.includes('surah=')) {
+          resumePositionRef.current = savedPlaybackPos;
+          setSurahNumber((prev) => prev ?? Number(savedPlaybackPos.surahNumber));
         }
+        if (Array.isArray(savedLangs) && savedLangs.length > 0) setCurrentLanguages(savedLangs);
+        if (Array.isArray(savedTafsirs)) setSelectedTafsirs(savedTafsirs);
+        if (savedReciter) setCurrentReciter(savedReciter);
+        if (savedScript) setArabicScript(savedScript);
+        if (savedArabicFontSize) {
+          setArabicFontSize(savedArabicFontSize);
+          setTempArabicFontSize(savedArabicFontSize);
+        }
+        if (savedTranslationFontSize) {
+          setTranslationFontSize(savedTranslationFontSize);
+          setTempTranslationFontSize(savedTranslationFontSize);
+        }
+        if (Array.isArray(savedFavorites)) setFavorites(savedFavorites);
+        if (Array.isArray(savedMemorizationSets)) setMemorizationSets(savedMemorizationSets);
       } catch (err) {
         console.error('Error loading state from localforage:', err);
+      } finally {
+        if (active) {
+          setFavoritesLoaded(true);
+          setSetsLoaded(true);
+          setSettingsLoaded(true);
+        }
       }
     };
     loadStateFromDb();
-  }, []);
-
-  useEffect(() => {
-    const loadFavorites = async () => {
-      try {
-        const savedFavorites = await localforage.getItem('quranFavorites');
-        if (savedFavorites) {
-          setFavorites(savedFavorites);
-        }
-      } catch (err) {
-        console.error("Error loading favorites:", err);
-      } finally {
-        setFavoritesLoaded(true);
-      }
+    return () => {
+      active = false;
     };
-    loadFavorites();
   }, []);
 
+  // Save settings when updated after initial load
   useEffect(() => {
-    if (favoritesLoaded) {
-      (async () => {
-        try {
-          await localforage.setItem('quranFavorites', favorites);
-        } catch (err) {
-          console.error("Error saving favorites:", err);
-        }
-      })();
-    }
+    if (!settingsLoaded) return;
+    localforage.setItem('Qtafsirs', selectedTafsirs).catch(console.error);
+  }, [selectedTafsirs, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    localforage.setItem('arabicFontSize', arabicFontSize).catch(console.error);
+  }, [arabicFontSize, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    localforage.setItem('translationFontSize', translationFontSize).catch(console.error);
+  }, [translationFontSize, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    localforage.setItem('arabicScript', arabicScript).catch(console.error);
+  }, [arabicScript, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    localforage.setItem('Qlangs', currentLanguages).catch(console.error);
+  }, [currentLanguages, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    localforage.setItem('RecitorSet', currentReciter).catch(console.error);
+  }, [currentReciter, settingsLoaded]);
+
+  useEffect(() => {
+    if (!favoritesLoaded) return;
+    localforage.setItem('quranFavorites', favorites).catch(console.error);
   }, [favorites, favoritesLoaded]);
 
-  const toggleFavorite = useCallback(async () => {
-    if (!surahNumber) return;
-
-    const surahNum = parseInt(surahNumber, 10);
-    let newFavorites;
-
-    const exists = favorites.some(fav => fav.surahNumber === surahNum);
-    if (exists) {
-      newFavorites = favorites.filter(fav => fav.surahNumber !== surahNum);
-      toast({
-        title: "Removed from favorites",
-        status: "info",
-        duration: 2000,
-        isClosable: true,
-      });
-    } else {
-      const surah = surahs.find(s => s.number === surahNum);
-      if (!surah) return;
-
-      newFavorites = [
-        ...favorites,
-        {
-          surahNumber: surah.number,
-          name: surah.name,
-          englishName: surah.englishName,
-          numberOfAyahs: surah.numberOfAyahs,
-          timestamp: Date.now(),
-        },
-      ];
-      toast({
-        title: "Added to favorites",
-        status: "success",
-        duration: 2000,
-        isClosable: true,
-      });
-    }
-    setFavorites(newFavorites);
-  }, [surahNumber, favorites, surahs, toast]);
-
-  const isFavorited = useCallback(() => {
-    const surahNum = parseInt(surahNumber, 10);
-    return surahNum && favorites.some(fav => fav.surahNumber === surahNum);
-  }, [surahNumber, favorites]);
-
   useEffect(() => {
-    localforage.setItem('quranMemorizationSets', memorizationSets);
-  }, [memorizationSets]);
-
-  useEffect(() => {
-    localforage.setItem('Qtafsirs', selectedTafsirs);
-  }, [selectedTafsirs]);
-
-  useEffect(() => {
-    localforage.setItem('arabicFontSize', arabicFontSize);
-  }, [arabicFontSize]);
-
-  useEffect(() => {
-    localforage.setItem('translationFontSize', translationFontSize);
-  }, [translationFontSize]);
-
-  useEffect(() => {
-    localforage.setItem('arabicScript', arabicScript);
-  }, [arabicScript]);
-
-  useEffect(() => {
-    localforage.setItem('Qlangs', currentLanguages);
-  }, [currentLanguages]);
-
-  useEffect(() => {
-    localforage.setItem('RecitorSet', currentReciter);
-  }, [currentReciter]);
-
-  // ✅ New useEffect to control header visibility and opacity based on scroll position
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollY = window.scrollY;
-      const scrollThreshold = 100;
-
-      if (surahInfo) {
-        if (scrollY > scrollThreshold) {
-          setShowHeader(true);
-          setHeaderOpacity(Math.min(1, (scrollY - scrollThreshold) / 200));
-        } else {
-          setShowHeader(false);
-          setHeaderOpacity(0);
-        }
-      }
-
-      if (scrollY > 200) {
-        setShowScrollToTop(true);
-      } else {
-        setShowScrollToTop(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll);
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, [surahInfo]);
-
-  useEffect(() => {
-    if (surahNumber) {
-      handleSurahChange(String(surahNumber));
-    }
-  }, [currentLanguages]);
-
-  useEffect(() => {
-    const loadSets = async () => {
-      try {
-        const savedSets = await localforage.getItem('memorizationSets');
-        if (savedSets) {
-          setMemorizationSets(savedSets);
-        }
-      } catch (err) {
-        console.error("Error loading memorization sets:", err);
-      } finally {
-        setSetsLoaded(true);
-      }
-    };
-    loadSets();
-  }, []);
-
-  useEffect(() => {
-    if (setsLoaded) {
-      (async () => {
-        try {
-          await localforage.setItem('memorizationSets', memorizationSets);
-        } catch (err) {
-          console.error("Error saving memorization sets:", err);
-        }
-      })();
-    }
+    if (!setsLoaded) return;
+    localforage.setItem('quranMemorizationSets', memorizationSets).catch(console.error);
   }, [memorizationSets, setsLoaded]);
 
-  useEffect(() => {
-    const loadAudioCache = async () => {
-      try {
-        const savedCache = await localforage.getItem('cachedAyahAudio');
-        if (savedCache) {
-          setCachedAyahAudio(new Set(Array.isArray(savedCache) ? savedCache : []));
-        }
-      } catch (err) {
-        console.error("Error loading cached audio:", err);
-      } finally {
-        setAudioCacheLoaded(true);
-      }
-    };
-    loadAudioCache();
-  }, []);
-
-  useEffect(() => {
-    if (audioCacheLoaded) {
-      (async () => {
-        try {
-          await localforage.setItem('cachedAyahAudio', Array.from(cachedAyahAudio));
-        } catch (err) {
-          console.error("Error saving cached audio:", err);
-        }
-      })();
-    }
-  }, [cachedAyahAudio, audioCacheLoaded]);
-
-  useEffect(() => {
-    return () => {
-      if (currentSoundRef.current) {
-        currentSoundRef.current.stop();
-        currentSoundRef.current.unload();
-        currentSoundRef.current = null;
-      }
-      if (nextSoundRef.current) {
-        nextSoundRef.current.unload();
-        nextSoundRef.current = null;
-      }
-    };
-  }, []);
-
-  const getAyahAudioUrl = useCallback((surahNum, ayahNumInSurah, reciterId) => {
-    const everyAyahFolder = everyAyahReciterMap[reciterId];
-    if (everyAyahFolder) {
-      const formattedSurahNum = surahNum.toString().padStart(3, '0');
-      const formattedAyahNum = ayahNumInSurah.toString().padStart(3, '0');
-      return `https://everyayah.com/data/${everyAyahFolder}/${formattedSurahNum}${formattedAyahNum}.mp3`;
-    }
-    return '';
-  }, [everyAyahReciterMap]);
-
-  const stopAudio = useCallback(() => {
-    if (currentSoundRef.current) {
-      currentSoundRef.current.stop();
-      currentSoundRef.current.unload();
-      currentSoundRef.current = null;
-    }
-    if (nextSoundRef.current) {
-      nextSoundRef.current.unload();
-      nextSoundRef.current = null;
-    }
-    setIsPlaying(false);
-    setCurrentlyPlayingAyahIndex(null);
-  }, []);
-
-  const preloadNextAyah = useCallback((nextIndexInSelectedSurahData) => {
-    if (!selectedSurahData || nextIndexInSelectedSurahData >= selectedSurahData.length) return;
-    const nextAyah = selectedSurahData[nextIndexInSelectedSurahData];
-    if (!nextAyah || typeof nextAyah.numberInSurah === 'undefined' || nextAyah.numberInSurah === null) {
-      console.warn('Skipping preload: Next ayah data is invalid or missing numberInSurah.', nextAyah);
-      nextSoundRef.current = null;
-      return;
-    }
-    const nextSrc = getAyahAudioUrl(surahNumber, nextAyah.numberInSurah, currentReciter);
-    if (nextSrc && nextSoundRef.current) {
-      nextSoundRef.current.unload();
-    }
-    if (nextSrc) {
-      nextSoundRef.current = new Howl({
-        src: [nextSrc],
-        html5: true,
-        preload: true,
-        onloaderror: (id, error) => {
-          console.error(`Failed to preload next ayah (${nextAyah.numberInSurah}):`, error);
-          nextSoundRef.current = null;
-        }
-      });
-    }
-  }, [selectedSurahData, surahNumber, currentReciter, getAyahAudioUrl]);
-
-  const handleAyahClick = useCallback(async (index, customPlaylistIndices = null) => {
-    console.log(`[LOG] handleAyahClick called for index: ${index}`);
-    if (!selectedSurahData) {
-      console.warn('[WARN] No surah data available in handleAyahClick.');
-      return;
-    }
-    const ayah = selectedSurahData[index];
-    if (!ayah || typeof ayah.numberInSurah === 'undefined' || ayah.numberInSurah === null) {
-      console.error(`[ERROR] Invalid Ayah object or numberInSurah at index ${index}. Skipping playback.`);
-      if (customPlaylistIndices) {
-        const currentPos = customPlaylistIndices.indexOf(index);
-        if (currentPos < customPlaylistIndices.length - 1) {
-          handleAyahClick(customPlaylistIndices[currentPos + 1], customPlaylistIndices);
-        } else {
-          stopAudio();
-        }
-      } else {
-        stopAudio();
-      }
-      return;
-    }
-
-    if (!navigator.onLine) {
-      toast({
-          title: "Network Disconnected",
-          description: "You are currently offline. Please reconnect to play audio.",
-          status: "error",
-          duration: 5000,
-          isClosable: true,
-      });
-      stopAudio();
-      return;
-    }
-
-    console.log(`[LOG] Playing audio for Surah ${surahNumber}, Ayah ${ayah.numberInSurah}.`);
-    const newSrc = getAyahAudioUrl(surahNumber, ayah.numberInSurah, currentReciter);
-    if (!newSrc) {
-      console.warn('[WARN] No audio URL available for this ayah. Skipping playback.');
-      if (customPlaylistIndices) {
-        const currentPos = customPlaylistIndices.indexOf(index);
-        if (currentPos < customPlaylistIndices.length - 1) {
-          handleAyahClick(customPlaylistIndices[currentPos + 1], customPlaylistIndices);
-        } else {
-          stopAudio();
-        }
-      } else {
-        stopAudio();
-      }
-      return;
-    }
-    if (currentlyPlayingAyahIndex === index && isPlaying) {
-      console.log('[LOG] Toggling pause/stop for current ayah.');
-      stopAudio();
-    } else {
-      stopAudio();
-      currentSoundRef.current = new Howl({
-        src: [newSrc],
-        html5: true,
-        onload: () => {
-          console.log(`[LOG] Audio for Ayah ${ayah.numberInSurah} loaded.`);
-          setCachedAyahAudio(prev => new Set(prev).add(ayah.number));
-        },
-        onend: () => handleAudioEnd(index, customPlaylistIndices),
-        onplay: () => {
-          const nextIndexForPreload = customPlaylistIndices
-            ? customPlaylistIndices.indexOf(index) + 1
-            : index + 1;
-          preloadNextAyah(nextIndexForPreload);
-        },
-        onplayerror: (id, error) => {
-          console.error(`[ERROR] Error playing audio for Ayah ${ayah.numberInSurah}:`, error);
-          stopAudio();
-        },
-        onloaderror: async (id, error) => {
-          console.error(`[ERROR] Error loading audio for Ayah ${ayah.numberInSurah} (URL: ${newSrc}):`, error);
-          stopAudio();
-
-          if (navigator.onLine) {
-            console.log(`[LOG] Retrying download for Ayah ${ayah.numberInSurah}...`);
-            setTimeout(() => {
-              handleAyahClick(index, customPlaylistIndices);
-            }, 1000);
-          } else {
-            console.warn(`[WARN] Network is offline. Aborting retry for Ayah ${ayah.numberInSurah}.`);
-            toast({
-                title: "Network Disconnected",
-                description: "Please check your internet connection.",
-                status: "error",
-                duration: null,
-                isClosable: true,
-            });
-          }
-        }
-      });
-      currentSoundRef.current.play();
-      setCurrentlyPlayingAyahIndex(index);
-      setIsPlaying(true);
-      const ayahElement = ayahRefs.current[ayah.numberInSurah];
-      if (ayahElement) {
-        ayahElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-  }, [selectedSurahData, surahNumber, currentReciter, currentlyPlayingAyahIndex, isPlaying, stopAudio, getAyahAudioUrl, preloadNextAyah, setCachedAyahAudio, toast]);
-
-  const [tempArabicFontSize, setTempArabicFontSize] = useState(arabicFontSize);
-  const [tempTranslationFontSize, setTempTranslationFontSize] = useState(translationFontSize);
-
   const debouncedSetArabicFontSize = useMemo(
-    () => debounce((val) => {
-      setArabicFontSize(val);
-    }, 300),
-    [setArabicFontSize]
+    () => createDebouncedFn((val) => setArabicFontSize(val), 300),
+    []
   );
 
   const debouncedSetTranslationFontSize = useMemo(
-    () => debounce((val) => {
-      setTranslationFontSize(val);
-    }, 300),
-    [setTranslationFontSize]
+    () => createDebouncedFn((val) => setTranslationFontSize(val), 300),
+    []
   );
 
-  const playNextSurah = useCallback(() => {
-    console.log('[LOG] playNextSurah called.');
-    onEndOfSurahPromptClose();
-    if (timerId) {
-      clearTimeout(timerId);
-      setTimerId(null);
-    }
-    const nextSurah = surahs.find(s => s.number === (surahNumber + 1));
-    if (nextSurah) {
-      console.log(`[LOG] Found next surah: ${nextSurah.englishName}. Setting surah number.`);
-      setSurahNumber(nextSurah.number);
-      toast({
-        title: `Playing next surah: ${nextSurah.englishName}`,
-        status: "info",
-        duration: 3000,
-        isClosable: true,
-      });
-    } else {
-      console.log('[LOG] End of Quran reached.');
-      toast({
-        title: "End of Quran",
-        description: "You have reached the last surah.",
-        status: "success",
-        duration: 3000,
-        isClosable: true,
-      });
-    }
-  }, [surahNumber, surahs, toast, onEndOfSurahPromptClose, timerId]);
+  useEffect(() => {
+    return () => {
+      debouncedSetArabicFontSize.cancel();
+      debouncedSetTranslationFontSize.cancel();
+    };
+  }, [debouncedSetArabicFontSize, debouncedSetTranslationFontSize]);
 
-  const replayCurrentSurah = useCallback((loopCount) => {
-    console.log(`[LOG] replayCurrentSurah called with loopCount: ${loopCount}`);
-    onEndOfSurahPromptClose();
-    if (timerId) {
-      clearTimeout(timerId);
-      setTimerId(null);
+  const {
+    isPlaying,
+    currentlyPlayingAyahIndex,
+    stopAudio,
+    handleAyahClick,
+    playOrStopAyah,
+    cachedAyahAudio,
+    isPlayingBulkMode,
+    getAyahAudioUrl,
+  } = useQuranAudio({
+    selectedSurahData,
+    surahNumber,
+    currentReciter,
+    selectedAyahs,
+    ayahRefs,
+    onSurahComplete: () => setIsSurahCompleteModalOpen(true),
+    jumpLockRef,
+  });
+
+  useEffect(() => {
+    if (currentlyPlayingAyahIndex !== null) {
+      setResumedAyahNumber(null);
     }
-    setCurrentReplayLoop(loopCount);
-    handleAyahClick(0);
-  }, [handleAyahClick, onEndOfSurahPromptOpen, timerId]);
+  }, [currentlyPlayingAyahIndex]);
 
-  const handleAudioEnd = useCallback((currentIndex, customPlaylistIndices = null) => {
-    console.log(`[LOG] handleAudioEnd called for index: ${currentIndex}. currentReplayLoop (from ref): ${replayLoopRef.current}`);
-    if (!selectedSurahData || currentIndex === null) {
-      console.warn("[WARN] handleAudioEnd called with invalid data. Stopping audio.");
-      stopAudio();
-      return;
+  useEffect(() => {
+    const ayahNum =
+      (typeof currentlyPlayingAyahIndex === 'number' &&
+        currentlyPlayingAyahIndex >= 0 &&
+        selectedSurahData?.[currentlyPlayingAyahIndex]?.numberInSurah) ||
+      resumedAyahNumber ||
+      null;
+
+    if (ayahNum) {
+      settingsTargetAyahNumRef.current = ayahNum;
     }
-    const isEndOfPlaylistOrSurah = customPlaylistIndices
-      ? (customPlaylistIndices.indexOf(currentIndex) === customPlaylistIndices.length - 1)
-      : (currentIndex === selectedSurahData.length - 1);
+  }, [currentlyPlayingAyahIndex, selectedSurahData, resumedAyahNumber]);
 
-    console.log(`[LOG] isEndOfPlaylistOrSurah: ${isEndOfPlaylistOrSurah}`);
+  useEffect(() => {
+    const wasOpen = prevSettingsOpenRef.current;
+    prevSettingsOpenRef.current = isOpen;
 
-    if (!isEndOfPlaylistOrSurah) {
-      console.log('[LOG] Playing next ayah in sequence.');
-      let nextIndex;
-      if (customPlaylistIndices) {
-        const currentPos = customPlaylistIndices.indexOf(currentIndex);
-        nextIndex = customPlaylistIndices[currentPos + 1];
-      } else {
-        nextIndex = currentIndex + 1;
-      }
-      const nextAyah = selectedSurahData[nextIndex];
-      if (!nextAyah) {
-        console.error(`[ERROR] Next ayah at index ${nextIndex} is undefined. Ending playback.`);
-        stopAudio();
-        return;
-      }
-      if (nextSoundRef.current) {
-        console.log(`[LOG] Using preloaded audio for Ayah ${nextAyah.numberInSurah}.`);
-        if (currentSoundRef.current) {
-          currentSoundRef.current.unload();
-        }
-        currentSoundRef.current = nextSoundRef.current;
-        nextSoundRef.current = null;
-        currentSoundRef.current.on('end', () => handleAudioEnd(nextIndex, customPlaylistIndices));
-        currentSoundRef.current.on('play', () => {
-          const nextAyahToPreloadIndex = customPlaylistIndices
-            ? customPlaylistIndices.indexOf(nextIndex) + 1
-            : nextIndex + 1;
-          preloadNextAyah(nextAyahToPreloadIndex);
+    if (!wasOpen || isOpen) return;
+
+    const targetAyahNum = settingsTargetAyahNumRef.current;
+    if (!targetAyahNum) return;
+
+    // Ensure the target Ayah is included in visibleAyahs before anchoring
+    if (Array.isArray(selectedSurahData) && selectedSurahData.length > 0) {
+      const targetIndex = selectedSurahData.findIndex(
+        (a) => Number(a.numberInSurah) === Number(targetAyahNum)
+      );
+      if (targetIndex !== -1) {
+        setVisibleAyahs((prev) => {
+          const neededCount = Math.max(prev.length, targetIndex + 1, ITEMS_PER_PAGE);
+          return neededCount > prev.length ? selectedSurahData.slice(0, neededCount) : prev;
         });
-        currentSoundRef.current.play();
-        setCurrentlyPlayingAyahIndex(nextIndex);
-        setIsPlaying(true);
-        const nextAyahElement = ayahRefs.current[nextAyah.numberInSurah];
-        if (nextAyahElement) {
-          nextAyahElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-      } else {
-        console.log('[LOG] Preload failed or not ready. Trying direct play.');
-        setTimeout(() => {
-          handleAyahClick(nextIndex, customPlaylistIndices);
-        }, 50);
-      }
-    } else {
-      console.log('[LOG] Reached the end of the surah or playlist.');
-      stopAudio();
-
-      if (replayLoopRef.current > 1) {
-        console.log(`[LOG] Replay loop continues. Replaying. New counter: ${replayLoopRef.current - 1}`);
-        setCurrentReplayLoop(prev => prev - 1);
-        handleAyahClick(customPlaylistIndices ? customPlaylistIndices[0] : 0, customPlaylistIndices);
-      } else if (replayLoopRef.current === -1) {
-        console.log(`[LOG] Replaying indefinitely.`);
-        handleAyahClick(customPlaylistIndices ? customPlaylistIndices[0] : 0, customPlaylistIndices);
-      } else {
-        console.log('[LOG] Replay finished. Showing end-of-surah prompt.');
-        setCurrentReplayLoop(0);
-        onEndOfSurahPromptOpen();
       }
     }
-  }, [selectedSurahData, handleAyahClick, stopAudio, preloadNextAyah, onEndOfSurahPromptOpen]);
 
-  const [allAyahs, setAllAyahs] = useState([]);
-  const [visibleAyahs, setVisibleAyahs] = useState([]);
-  const itemsPerPage = 20;
+    let cancelled = false;
+    const timers = [];
+    const delays = [80, 220, 420];
 
-  const handleSurahChange = useCallback(async (surahNum, script = arabicScript) => {
-    setErrorMessage(null);
-    const selectedSurah = surahs.find((surah) => surah.number === parseInt(surahNum));
+    const cancelOnUserScroll = () => {
+      cancelled = true;
+      timers.forEach((id) => clearTimeout(id));
+    };
 
-    if (!selectedSurah) {
+    window.addEventListener('wheel', cancelOnUserScroll, { passive: true, once: true });
+    window.addEventListener('touchstart', cancelOnUserScroll, { passive: true, once: true });
+
+    const scrollToTarget = () => {
+      if (jumpLockRef?.current && Date.now() < jumpLockRef.current.until) return;
+      if (cancelled) return;
+      const el = ayahRefs?.current?.[targetAyahNum];
+      if (el && typeof el.scrollIntoView === 'function') {
+        const rect = el.getBoundingClientRect();
+        const isLongAyah = rect.height > window.innerHeight * 0.65;
+        el.scrollIntoView({
+          behavior: 'auto',
+          block: isLongAyah ? 'start' : 'center',
+        });
+      }
+    };
+
+    delays.forEach((delay) => {
+      const id = setTimeout(scrollToTarget, delay);
+      timers.push(id);
+    });
+
+    return () => {
+      cancelled = true;
+      timers.forEach((id) => clearTimeout(id));
+      window.removeEventListener('wheel', cancelOnUserScroll);
+      window.removeEventListener('touchstart', cancelOnUserScroll);
+    };
+  }, [isOpen, ayahRefs, selectedSurahData]);
+
+  const repeatSurah = useCallback(() => {
+    handleAyahClick(0);
+  }, [handleAyahClick]);
+
+  const playNextSurah = useCallback(() => {
+    if (surahNumber && surahNumber < 114) {
+      const nextNum = surahNumber + 1;
+      const targetSurah = surahs.find((s) => s.number === nextNum);
+      if (targetSurah) {
+        autoPlayNextSurahRef.current = true;
+        setSurahNumber(nextNum);
+        setIsSurahCompleteModalOpen(false);
+        toast({
+          title: 'Playing next Surah',
+          description: `Now playing: ${targetSurah.englishName}`,
+          status: 'info',
+          duration: 3000,
+          isClosable: true,
+        });
+      }
+    } else {
+      autoPlayNextSurahRef.current = false;
+      toast({
+        title: 'End of Quran',
+        description: 'You have reached the end of the Quran.',
+        status: 'info',
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  }, [surahNumber, surahs, toast]);
+
+  const handleSurahChange = useCallback(
+    async (surahNum, script = arabicScript) => {
+      const parsedSurahNum = parseInt(surahNum, 10);
+      if (!surahNum || Number.isNaN(parsedSurahNum)) {
         setSelectedSurahData(null);
         setSurahInfo(null);
+        setAllAyahs([]);
+        setVisibleAyahs([]);
         setAyahRange([1, 1]);
         setSelectedAyahs([]);
         setIsBulkMode(false);
         setIsLoadingAyahs(false);
         stopAudio();
         return;
-    }
+      }
 
-    setIsLoadingAyahs(true);
-    stopAudio();
+      const selectedSurah = surahs.find((surah) => surah.number === parsedSurahNum);
+      if (!selectedSurah) {
+        return;
+      }
 
-    try {
-        const cacheKey = `surah-${surahNum}-script-${script}-langs-${currentLanguages.join(',')}-tafsirs-${selectedTafsirs.join(',')}`;
-        let cachedData = await localforage.getItem(cacheKey);
+      setIsLoadingAyahs(true);
+      setErrorMessage(null);
+      stopAudio();
+
+      try {
+        const cacheKey = `surah-${parsedSurahNum}-script-${script}-langs-${currentLanguages.join(',')}-tafsirs-${selectedTafsirs.join(',')}`;
+        const cachedData = await localforage.getItem(cacheKey);
+
         let ayahsToSet;
         let infoToSet;
 
-        if (linkParams) {
-            console.log(`[LOG] Detected shared link. Attempting to load memorization set for Surah ${surahNum}.`);
-        }
         if (cachedData) {
-            console.log(`[CACHE LOG] Found cached data for surah ${surahNum}. Using it.`);
-            ayahsToSet = cachedData.ayahs;
-            infoToSet = cachedData.info;
+          ayahsToSet = cachedData.ayahs;
+          infoToSet = cachedData.info;
         } else {
-            console.log(`[API FETCH LOG] No cached data for surah ${surahNum}. Fetching from API.`);
-            const fetchPromises = currentLanguages.map(lang =>
-                axios.get(`${API_BASE_URL}/surah/${surahNum}/${lang}`)
-            );
-            const arabicResponse = await axios.get(`${API_BASE_URL}/surah/${surahNum}/${script}`);
-            const arabicAyahs = arabicResponse.data.data.ayahs;
-            const surahInfoFromApi = arabicResponse.data.data;
-            const translationResponses = await Promise.all(fetchPromises);
+          const [arabicResponse, ...translationResponses] = await Promise.all([
+            axios.get(`${API_BASE_URL}/surah/${parsedSurahNum}/${script}`),
+            ...currentLanguages.map((lang) =>
+              axios.get(`${API_BASE_URL}/surah/${parsedSurahNum}/${lang}`)
+            ),
+          ]);
 
-            console.log(`[API FETCH LOG] Fetching tafsir data for ${arabicAyahs.length} ayahs.`);
-            ayahsToSet = arabicAyahs.map((ayah, idx) => {
-                const translations = translationResponses.map(res => {
-                    const lang = res.config.url.split('/').pop();
-                    return { lang: lang, text: res.data.data.ayahs[idx].text };
-                });
-                return { ...ayah, translations: translations };
-            });
-            infoToSet = surahInfoFromApi;
+          const arabicAyahs = arabicResponse.data.data.ayahs;
+          infoToSet = arabicResponse.data.data;
 
-            await localforage.setItem(cacheKey, { ayahs: ayahsToSet, info: infoToSet });
-            setCachedSurahs(prev => new Set(prev).add(parseInt(surahNum)));
-            console.log(`[CACHE LOG] Successfully fetched and cached surah ${surahNum}.`);
+          ayahsToSet = arabicAyahs.map((ayah, idx) => {
+            const translations = translationResponses.map((res, langIdx) => ({
+              lang: currentLanguages[langIdx],
+              text: res.data.data.ayahs[idx]?.text ?? '',
+            }));
+            return { ...ayah, translations };
+          });
+
+          await localforage.setItem(cacheKey, { ayahs: ayahsToSet, info: infoToSet });
+          setCachedSurahs((prev) => {
+            const next = new Set(prev);
+            next.add(parsedSurahNum);
+            return next;
+          });
         }
+
         setSelectedSurahData(ayahsToSet);
         setSurahInfo(infoToSet);
-
         setAllAyahs(ayahsToSet);
-        setVisibleAyahs(ayahsToSet.slice(0, itemsPerPage));
+        setVisibleAyahs(ayahsToSet.slice(0, ITEMS_PER_PAGE));
 
-        if (!linkParams) {
-            setAyahRange([1, infoToSet.numberOfAyahs]);
-            setSelectedAyahs([]);
-            setIsBulkMode(false);
+        if (!linkParamsRef.current) {
+          setAyahRange([1, infoToSet.numberOfAyahs]);
+          setSelectedAyahs([]);
+          setIsBulkMode(false);
         }
-    } catch (error) {
+      } catch (error) {
         console.error('Error fetching or loading Surah details:', error);
         setErrorMessage('Failed to load Surah details. Please try again.');
         setSelectedSurahData(null);
         setSurahInfo(null);
-    } finally {
+      } finally {
         setIsLoadingAyahs(false);
-        console.log('[LOADING LOG] Finished loading process for Surah.');
-    }
-  }, [currentLanguages, surahs, stopAudio, selectedTafsirs, arabicScript, linkParams]);
+      }
+    },
+    [arabicScript, surahs, stopAudio, currentLanguages, selectedTafsirs]
+  );
 
+  // Fetch Surah list once
+  useEffect(() => {
+    let active = true;
+    const fetchSurahs = async () => {
+      try {
+        const cachedList = await localforage.getItem('surahs');
+        if (cachedList && active) {
+          setSurahs(cachedList);
+          return;
+        }
+        const response = await axios.get(`${API_BASE_URL}/surah`);
+        const surahList = response.data.data;
+        await localforage.setItem('surahs', surahList);
+        if (active) setSurahs(surahList);
+      } catch (error) {
+        console.error('Error fetching surahs:', error);
+        if (active) {
+          setErrorMessage('Failed to load surah list. Please check your connection.');
+        }
+      }
+    };
+    fetchSurahs();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Track which surahs have cached payloads for current script/languages/tafsirs
+  useEffect(() => {
+    let active = true;
+    const updateCachedSurahs = async () => {
+      if (surahs.length === 0) return;
+      const keys = await localforage.keys();
+      if (!active) return;
+      const suffix = `-script-${arabicScript}-langs-${currentLanguages.join(',')}-tafsirs-${selectedTafsirs.join(',')}`;
+      const cachedNumbers = new Set();
+      for (const key of keys) {
+        if (key.startsWith('surah-') && key.endsWith(suffix)) {
+          const num = parseInt(key.slice(6, key.indexOf('-script-')), 10);
+          if (!Number.isNaN(num)) cachedNumbers.add(num);
+        }
+      }
+      setCachedSurahs(cachedNumbers);
+    };
+    updateCachedSurahs();
+    return () => {
+      active = false;
+    };
+  }, [surahs, currentLanguages, selectedTafsirs, arabicScript]);
+
+    useEffect(() => {
+    if (!autoPlayNextSurahRef.current) return;
+    if (isLoadingAyahs) return;
+    if (!surahInfo || Number(surahInfo.number) !== Number(surahNumber)) return;
+    if (!Array.isArray(selectedSurahData) || selectedSurahData.length === 0) return;
+
+    autoPlayNextSurahRef.current = false;
+    const timer = setTimeout(() => {
+      if (jumpLockRef?.current && Date.now() < jumpLockRef.current.until) return;
+      handleAyahClick(0);
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [isLoadingAyahs, surahInfo, surahNumber, selectedSurahData, handleAyahClick]);
+
+    useEffect(() => {
+    const pos = resumePositionRef.current;
+    if (!pos) return;
+    if (isLoadingAyahs) return;
+    if (!surahInfo || Number(surahInfo.number) !== Number(surahNumber)) return;
+    if (!Array.isArray(selectedSurahData) || selectedSurahData.length === 0) return;
+
+    resumePositionRef.current = null;
+    if (Number(pos.surahNumber) === Number(surahNumber) && pos.ayahNumberInSurah) {
+      const targetAyahNum = Number(pos.ayahNumberInSurah);
+      setResumedAyahNumber(targetAyahNum);
+      const targetIndex = selectedSurahData.findIndex((a) => Number(a.numberInSurah) === targetAyahNum);
+      if (targetIndex !== -1) {
+        setVisibleAyahs((prev) => {
+          const neededCount = Math.max(prev.length, targetIndex + 1, ITEMS_PER_PAGE);
+          return neededCount > prev.length ? selectedSurahData.slice(0, neededCount) : prev;
+        });
+      }
+      const timer = setTimeout(() => {
+      if (jumpLockRef?.current && Date.now() < jumpLockRef.current.until) return;
+        const el = ayahRefs?.current?.[targetAyahNum];
+        if (el) {
+          const isLongAyah = el.getBoundingClientRect().height > window.innerHeight * 0.65;
+          el.scrollIntoView({ behavior: 'smooth', block: isLongAyah ? 'start' : 'center' });
+        }
+      }, 250);
+      return () => clearTimeout(timer);
+    }
+  }, [isLoadingAyahs, surahInfo, surahNumber, selectedSurahData, ayahRefs]);
+
+  // Single effect to load selected surah whenever surahNumber or content options change
+  useEffect(() => {
+    if (!surahNumber || surahs.length === 0) return;
+    handleSurahChange(String(surahNumber), arabicScript);
+  }, [surahNumber, surahs.length, currentLanguages, selectedTafsirs, arabicScript, handleSurahChange]);
+
+  // Parse shared query params (?surah=X&start=Y&end=Z)
+  useEffect(() => {
+    const rawSearch = location.search || window.location.search || '';
+    if (rawSearch) {
+      const params = new URLSearchParams(rawSearch);
+      const surah = params.get('surah');
+      const start = params.get('start');
+      const end = params.get('end');
+      if (surah && start && end) {
+        const surahNum = parseInt(surah, 10);
+        const startAyah = parseInt(start, 10);
+        const endAyah = parseInt(end, 10);
+        if (!Number.isNaN(surahNum) && !Number.isNaN(startAyah) && !Number.isNaN(endAyah)) {
+          pendingShareLinkRef.current = { surahNum, startAyah, endAyah };
+          resumePositionRef.current = null;
+        }
+      }
+    }
+
+    const activeShare = pendingShareLinkRef.current;
+    if (activeShare && surahs.length > 0) {
+      const selectedSurah = surahs.find((s) => Number(s.number) === Number(activeShare.surahNum));
+      if (selectedSurah) {
+        pendingShareLinkRef.current = null;
+        isDraggingRangeRef.current = false;
+        setSurahNumber(Number(activeShare.surahNum));
+        setLinkParams({
+          surahNum: Number(activeShare.surahNum),
+          startAyah: Number(activeShare.startAyah),
+          endAyah: Number(activeShare.endAyah),
+        });
+        if (window.location.search) {
+          navigate(location.pathname, { replace: true });
+        }
+      }
+    }
+  }, [location.search, surahs, navigate, location.pathname]);
+
+  const handleAyahRangeChange = useCallback(
+    ([start, end]) => {
+      if (!selectedSurahData) return;
+
+      const newSelectionNumbers = selectedSurahData
+        .filter((ayah) => ayah.numberInSurah >= start && ayah.numberInSurah <= end)
+        .map((ayah) => ayah.numberInSurah);
+
+      setSelectedAyahs(newSelectionNumbers);
+      setAyahRange([start, end]);
+
+      const startIndex = allAyahs.findIndex((ayah) => ayah.numberInSurah === start);
+      const endAyahIndex = allAyahs.findIndex((ayah) => ayah.numberInSurah === end);
+      if (startIndex !== -1 || endAyahIndex !== -1) {
+        const targetEndIndex = endAyahIndex !== -1 ? endAyahIndex : startIndex;
+        const neededCount = Math.max(visibleAyahs.length, targetEndIndex + 1, ITEMS_PER_PAGE);
+        if (neededCount > visibleAyahs.length) {
+          setVisibleAyahs(allAyahs.slice(0, neededCount));
+        }
+      }
+    },
+    [selectedSurahData, visibleAyahs, allAyahs]
+  );
+
+  // Apply shared link range once surah data is ready
+  useEffect(() => {
+    if (
+      linkParams &&
+      Array.isArray(selectedSurahData) &&
+      selectedSurahData.length > 0 &&
+      surahInfo &&
+      Number(surahInfo.number) === Number(linkParams.surahNum)
+    ) {
+      isDraggingRangeRef.current = false;
+      setIsBulkMode(true);
+      setShowRangeBox(true);
+      handleAyahRangeChange([linkParams.startAyah, linkParams.endAyah]);
+      setLinkParams(null);
+      if (window.location.search) {
+        navigate(location.pathname, { replace: true });
+      }
+    }
+  }, [linkParams, selectedSurahData, surahInfo, handleAyahRangeChange, navigate, location.pathname]);
+
+  // Scroll to first selected ayah when selection changes (skip while dragging range slider)
+  useEffect(() => {
+    if (isDraggingRangeRef.current) return;
+    if (jumpLockRef?.current && Date.now() < jumpLockRef.current.until) return;
+    if (selectedAyahs.length > 0) {
+      const firstSelectedNumber = selectedAyahs[0];
+      const ayahElement = ayahRefs.current[firstSelectedNumber];
+      ayahElement?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [selectedAyahs]);
+
+  // Sticky header and scroll-to-top visibility
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollY = window.scrollY;
+      const scrollThreshold = 100;
+
+      if (surahInfo && scrollY > scrollThreshold) {
+        setShowHeader(true);
+        setHeaderOpacity(Math.min(1, (scrollY - scrollThreshold) / 200));
+      } else {
+        setShowHeader(false);
+        setHeaderOpacity(0);
+      }
+
+      setShowScrollToTop(scrollY > 200);
+    };
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [surahInfo]);
+
+  // Infinite scroll pagination
   const loadMoreAyahs = useCallback(() => {
     if (visibleAyahs.length < allAyahs.length) {
-      const nextBatch = allAyahs.slice(visibleAyahs.length, visibleAyahs.length + itemsPerPage);
-      setVisibleAyahs(prevAyahs => [...prevAyahs, ...nextBatch]);
+      const nextBatch = allAyahs.slice(visibleAyahs.length, visibleAyahs.length + ITEMS_PER_PAGE);
+      setVisibleAyahs((prev) => [...prev, ...nextBatch]);
     }
-  }, [allAyahs, visibleAyahs, itemsPerPage]);
+  }, [allAyahs, visibleAyahs.length]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -783,424 +810,499 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         loadMoreAyahs();
       }
     };
-
-    window.addEventListener('scroll', handleScroll);
+    window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, [loadMoreAyahs]);
 
-  const handleAyahRangeChange = useCallback(([start, end]) => {
-    if (!selectedSurahData) return;
+  const toggleFavorite = useCallback(() => {
+    if (!surahNumber) return;
+    const surahNum = parseInt(surahNumber, 10);
+    const exists = favorites.some((fav) => fav.surahNumber === surahNum);
 
-    const newSelection = selectedSurahData.filter(ayah =>
-      ayah.numberInSurah >= start && ayah.numberInSurah <= end
-    );
-    setSelectedAyahs(newSelection);
-
-    const isStartAyahVisible = visibleAyahs.some(ayah => ayah.numberInSurah === start);
-    if (!isStartAyahVisible) {
-      const startIndex = allAyahs.findIndex(ayah => ayah.numberInSurah === start);
-      if (startIndex !== -1) {
-        const endAyahIndex = allAyahs.findIndex(ayah => ayah.numberInSurah === end);
-        const ayahsToRender = allAyahs.slice(0, Math.max(endAyahIndex + 1, itemsPerPage));
-        setVisibleAyahs(ayahsToRender);
-      }
-    }
-
-    toast({
-      title: `Selected Ayahs ${start} to ${end}`,
-      status: "success",
-      duration: 2000,
-      isClosable: true,
-    });
-  }, [selectedSurahData, setSelectedAyahs, visibleAyahs, allAyahs, itemsPerPage, toast]);
-
-  useEffect(() => {
-    if (selectedAyahs.length > 0) {
-      const firstSelectedAyah = selectedAyahs[0];
-      const ayahNumberInSurah = firstSelectedAyah.numberInSurah;
-      const ayahElement = ayahRefs.current[ayahNumberInSurah];
-
-      if (ayahElement) {
-        ayahElement.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    }
-  }, [selectedAyahs]);
-
-  const toggleAyahSelection = useCallback((index) => {
-    const ayahToSelect = selectedSurahData[index];
-    const isSelected = selectedAyahs.some(ayah => ayah.number === ayahToSelect.number);
-    if (isSelected) {
-      setSelectedAyahs(selectedAyahs.filter(ayah => ayah.number !== ayahToSelect.number));
-    } else {
-      setSelectedAyahs([...selectedAyahs, ayahToSelect]);
-    }
-  }, [selectedAyahs, selectedSurahData]);
-
-  const playSelectedAyahs = useCallback(() => {
-    if (selectedAyahs.length === 0) {
-      toast({ title: "No ayahs selected", description: "Please select ayahs to play", status: "warning", duration: 3000, isClosable: true });
-      return;
-    }
-    const sortedSelectedAyahs = [...selectedAyahs].sort((a, b) => a.numberInSurah - b.numberInSurah);
-    const customPlaylistIndices = sortedSelectedAyahs.map(ayah => selectedSurahData.findIndex(dataAyah => dataAyah.number === ayah.number)).filter(index => index !== -1);
-    if (customPlaylistIndices.length === 0) {
-      toast({ title: "Error playing selected ayahs", description: "No valid ayahs found to play.", status: "error", duration: 3000, isClosable: true });
-      return;
-    }
-    handleAyahClick(customPlaylistIndices[0], customPlaylistIndices);
-  }, [selectedAyahs, selectedSurahData, handleAyahClick, toast]);
-
-  useEffect(() => {
-    const fetchSurahs = async () => {
-      try {
-        const cachedSurahs = await localforage.getItem('surahs');
-        if (cachedSurahs) {
-          setSurahs(cachedSurahs);
-        } else {
-          const response = await axios.get(`${API_BASE_URL}/surah`);
-          const surahList = response.data.data;
-          await localforage.setItem('surahs', surahList);
-          setSurahs(surahList);
-        }
-      } catch (error) {
-        console.error('Error fetching surahs:', error);
-        setErrorMessage('Failed to load surah list. Please check your connection.');
-      } finally {
-        setIsLoadingSurahs(false);
-      }
-    };
-    fetchSurahs();
-  }, []);
-
-  useEffect(() => {
-    const updateCachedSurahs = async () => {
-      if (surahs.length > 0) {
-        const cachedSurahNumbers = new Set();
-        for (const surah of surahs) {
-          const cacheKey = `surah-${surah.number}-script-${arabicScript}-langs-${currentLanguages.join(',')}-tafsirs-${selectedTafsirs.join(',')}`;
-          const cachedData = await localforage.getItem(cacheKey);
-          if (cachedData) {
-            cachedSurahNumbers.add(surah.number);
-          }
-        }
-        setCachedSurahs(cachedSurahNumbers);
-      }
-    };
-    updateCachedSurahs();
-  }, [surahs, currentLanguages, selectedTafsirs, arabicScript]);
-
-  useEffect(() => {
-    stopAudio();
-  }, [currentReciter, stopAudio]);
-
-  useEffect(() => {
-    console.log(`[LOG] Main useEffect triggered. surahNumber: ${surahNumber}, currentReplayLoop: ${currentReplayLoop}`);
-    if (currentReplayLoop > 0) {
-        console.log('[REPLAY BLOCK] Replay in progress, skipping data fetch.');
-        return;
-    }
-
-    if (selectedSurahData && surahInfo && surahInfo.number === surahNumber) {
-      console.log(`[LOG] Surah ${surahNumber} is already loaded. Skipping re-fetch.`);
-      return;
-    }
-
-    console.log(`[LOG] Calling handleSurahChange for surahNumber: ${surahNumber}.`);
-    handleSurahChange(String(surahNumber));
-
-  }, [surahNumber, currentLanguages, selectedTafsirs, arabicScript, currentReplayLoop]);
-
-  useEffect(() => {
-    const params = new URLSearchParams(location.search);
-    const surah = params.get('surah');
-    const start = params.get('start');
-    const end = params.get('end');
-    if (surah && start && end && surahs.length > 0) {
-      const surahNum = parseInt(surah);
-      const startAyah = parseInt(start);
-      const endAyah = parseInt(end);
-      if (!isNaN(surahNum) && !isNaN(startAyah) && !isNaN(endAyah)) {
-        const selectedSurah = surahs.find(s => s.number === surahNum);
-        if (selectedSurah) {
-          console.log(`[LOG] Found URL parameters: surah=${surahNum}, start=${startAyah}, end=${endAyah}.`);
-          setSurahNumber(surahNum);
-          setLinkParams({ surahNum, startAyah, endAyah });
-          navigate(location.pathname, { replace: true });
-        } else {
-          console.error("[ERROR] Shared link surah number not found in surah list.");
-        }
-      }
-    }
-  }, [location.search, surahs, navigate, location.pathname]);
-
-  useEffect(() => {
-    if (linkParams && selectedSurahData && surahInfo && surahInfo.number === linkParams.surahNum) {
-      console.log(`[LOG] Applying link parameters to loaded Surah data.`);
-      setIsBulkMode(true);
-      handleAyahRangeChange([linkParams.startAyah, linkParams.endAyah]);
-      setAyahRange([linkParams.startAyah, linkParams.endAyah]);
+    if (exists) {
+      setFavorites((prev) => prev.filter((fav) => fav.surahNumber !== surahNum));
       toast({
-        title: `Loaded shared memorization set for ${surahInfo.englishName} (${linkParams.startAyah}-${linkParams.endAyah})`,
-        status: "success",
-        duration: 5000,
+        title: 'Removed from favorites',
+        status: 'info',
+        duration: 2000,
         isClosable: true,
       });
-      setLinkParams(null);
-    }
-  }, [linkParams, selectedSurahData, surahInfo, toast, handleAyahRangeChange]);
-
-  useEffect(() => {
-    if (isEndOfSurahPromptOpen) {
-      const id = setTimeout(() => {
-        playNextSurah();
-      }, 5000);
-      setTimerId(id);
     } else {
-      if (timerId) {
-        clearTimeout(timerId);
-        setTimerId(null);
-      }
+      const surah = surahs.find((s) => s.number === surahNum);
+      if (!surah) return;
+      setFavorites((prev) => [
+        ...prev,
+        {
+          surahNumber: surah.number,
+          name: surah.name,
+          englishName: surah.englishName,
+          numberOfAyahs: surah.numberOfAyahs,
+          timestamp: Date.now(),
+        },
+      ]);
+      toast({
+        title: 'Added to favorites',
+        status: 'success',
+        duration: 2000,
+        isClosable: true,
+      });
     }
-    return () => {
-      if (timerId) {
-        clearTimeout(timerId);
-      }
-    };
-  }, [isEndOfSurahPromptOpen, playNextSurah, timerId]);
+  }, [surahNumber, favorites, surahs, toast]);
 
-  const handleSaveSelection = useCallback(async () => {
-    if (!surahInfo || selectedAyahs.length === 0) {
-      toast({ title: "No selection to save", description: "Please select ayahs using the slider first.", status: "warning", duration: 3000, isClosable: true });
-      return;
-    }
-    const startAyahNumber = Math.min(...selectedAyahs.map(a => a.numberInSurah));
-    const endAyahNumber = Math.max(...selectedAyahs.map(a => a.numberInSurah));
-    const newSet = {
-      id: Date.now(),
-      surahNumber: surahInfo.number,
-      surahName: surahInfo.englishName,
-      rangeStart: startAyahNumber,
-      rangeEnd: endAyahNumber,
-      numberOfAyahs: selectedAyahs.length,
-      timestamp: Date.now(),
-    };
-    setMemorizationSets(prevSets => {
-      const updatedSets = [...prevSets, newSet];
-      localforage.setItem('quranMemorizationSets', updatedSets);
-      return updatedSets;
-    });
-    toast({ title: "Ayah range saved!", status: "success", duration: 2000, isClosable: true });
-  }, [selectedAyahs, surahInfo, toast]);
+  const isFavorited = useMemo(() => {
+    if (!surahNumber) return false;
+    const surahNum = parseInt(surahNumber, 10);
+    return favorites.some((fav) => fav.surahNumber === surahNum);
+  }, [surahNumber, favorites]);
 
-  const generateShareableLink = useCallback((surahNumber, start, end) => {
-    const baseUrl = window.location.origin + window.location.pathname;
-    return `${baseUrl}?surah=${surahNumber}&start=${start}&end=${end}`;
+  const toggleAyahSelection = useCallback((ayahNumber) => {
+    setSelectedAyahs((prev) =>
+      prev.includes(ayahNumber)
+        ? prev.filter((num) => num !== ayahNumber)
+        : [...prev, ayahNumber].sort((a, b) => a - b)
+    );
   }, []);
 
-  const handleShareSet = async (setId) => {
-    const set = memorizationSets.find(s => s.id === setId);
-    if (!set) {
+  const handleSaveSelection = useCallback(() => {
+    if (!surahInfo || selectedAyahs.length === 0) {
       toast({
-        title: "Error",
-        description: "Memorization set not found.",
-        status: "error",
+        title: 'No ayahs selected.',
+        description: 'Please select ayahs before saving.',
+        status: 'warning',
         duration: 3000,
         isClosable: true,
       });
       return;
     }
 
-    const shareData = {
-      title: 'My Quran Memorization Set',
-      text: `Check out my new Quran memorization set: ${set.name}`,
-      url: window.location.href,
+    const startAyahNumber = Math.min(...selectedAyahs);
+    const endAyahNumber = Math.max(...selectedAyahs);
+
+    const newSet = {
+      id: Date.now(),
+      surahNumber: surahInfo.number,
+      surahName: surahInfo.englishName,
+      rangeStart: startAyahNumber,
+      rangeEnd: endAyahNumber,
+      ayahs: selectedAyahs,
+      createdAt: new Date().toISOString(),
     };
 
-    if (navigator.share) {
-      try {
-        await navigator.share(shareData);
-        toast({
-          title: "Success!",
-          description: "Shared successfully.",
-          status: "success",
-          duration: 3000,
-          isClosable: true,
-        });
-      } catch (error) {
-        console.error('Error sharing:', error);
-        toast({
-          title: "Sharing failed",
-          description: "Could not share the set.",
-          status: "error",
-          duration: 3000,
-          isClosable: true,
-        });
-      }
-    } else {
-      console.log('Web Share API not supported. Copying link to clipboard instead.');
-      navigator.clipboard.writeText(shareData.url).then(() => {
-        toast({
-          title: "Link copied!",
-          description: "The link has been copied to your clipboard.",
-          status: "info",
-          duration: 3000,
-          isClosable: true,
-        });
-      }).catch(err => {
-        console.error('Failed to copy text: ', err);
-      });
-    }
-  };
-
-  const handleDirectShare = useCallback(() => {
-    if (!surahInfo || !ayahRange || ayahRange[0] === null || ayahRange[1] === null) {
-        toast({ title: "Invalid ayah range", description: "Please select a valid range of ayahs to share.", status: "warning", duration: 3000, isClosable: true });
-        return;
-    }
-    const link = generateShareableLink(surahInfo.number, ayahRange[0], ayahRange[1]);
-    navigator.clipboard.writeText(link).then(() => {
-        toast({ title: "Link copied!", description: `Shareable link for ${surahInfo.englishName} (${ayahRange[0]}-${ayahRange[1]}) copied to clipboard.`, status: "success", duration: 5000, isClosable: true });
-    }).catch(err => {
-        console.error('Failed to copy link:', err);
-        toast({ title: "Failed to copy link", status: "error", duration: 3000, isClosable: true });
+    setMemorizationSets((prev) => [...prev, newSet]);
+    setShowRangeBox(false);
+    toast({
+      title: 'Memorization set saved.',
+      description: `Saved: ${surahInfo.englishName}, Ayahs ${startAyahNumber}-${endAyahNumber}`,
+      status: 'success',
+      duration: 3000,
+      isClosable: true,
     });
-  }, [surahInfo, ayahRange, generateShareableLink, toast]);
+  }, [selectedAyahs, surahInfo, toast]);
 
-  const loadSavedSet = useCallback(async (set) => {
-    onMemorizationSetsClose();
-    setSurahNumber(set.surahNumber);
-    setLinkParams({ surahNum: set.surahNumber, startAyah: set.rangeStart, endAyah: set.rangeEnd });
-    toast({ title: `Loaded ${set.surahName} Ayahs ${set.rangeStart}-${set.rangeEnd}`, status: "info", duration: 3000, isClosable: true });
-  }, [onMemorizationSetsClose, setSurahNumber, setLinkParams, toast]);
+  const generateShareableLink = useCallback((targetSurahNumber, start, end) => {
+    const baseUrl = window.location.origin + window.location.pathname;
+    return `${baseUrl}?surah=${targetSurahNumber}&start=${start}&end=${end}`;
+  }, []);
 
-  const loadFavoriteSurah = useCallback(async (surah) => {
-    onFavoritesClose();
-    setIsBulkMode(false);
-    setSurahNumber(surah.surahNumber);
-    setLinkParams(null);
-    toast({ title: `Loaded favorite Surah: ${surah.englishName}`, status: "info", duration: 3000, isClosable: true });
-  }, [onFavoritesClose, setSurahNumber, setLinkParams, toast]);
+  const handleShareSet = useCallback(
+    async (setOrId) => {
+      const set =
+        typeof setOrId === 'object' && setOrId !== null
+          ? setOrId
+          : memorizationSets.find((s) => s.id === setOrId);
 
-  const displaySelectedTexts = useCallback(() => {
-    if (selectedAyahs.length === 0) {
-      toast({ title: "No ayahs selected", description: "Please select ayahs to display.", status: "warning", isClosable: true });
+      if (!set) {
+        toast({
+          title: 'Error',
+          description: 'Memorization set not found.',
+          status: 'error',
+          duration: 3000,
+          isClosable: true,
+        });
+        return;
+      }
+
+      const shareUrl = generateShareableLink(set.surahNumber, set.rangeStart, set.rangeEnd);
+      const shareData = {
+        title: 'My Quran Memorization Set',
+        text: `Check out my Quran memorization set: ${set.surahName} (${set.rangeStart}-${set.rangeEnd})`,
+        url: shareUrl,
+      };
+
+      if (navigator.share) {
+        try {
+          await navigator.share(shareData);
+          return;
+        } catch {
+          // Fallback to clipboard if user cancels or share fails
+        }
+      }
+
+      try {
+        await navigator.clipboard.writeText(shareUrl);
+        toast({
+          title: 'Link copied!',
+          description: 'The link has been copied to your clipboard.',
+          status: 'info',
+          duration: 3000,
+          isClosable: true,
+        });
+      } catch (err) {
+        console.error('Failed to copy text:', err);
+      }
+    },
+    [memorizationSets, generateShareableLink, toast]
+  );
+
+  const handleShareAyah = useCallback(
+    async (ayah) => {
+      if (!surahInfo || !ayah) return;
+      const shareUrl =
+        typeof generateShareableLink === 'function'
+          ? generateShareableLink(surahInfo.number, ayah.numberInSurah, ayah.numberInSurah)
+          : buildAyahShareUrl({
+              surahNumber: surahInfo.number,
+              ayahNumber: ayah.numberInSurah,
+              reciterId: currentReciter,
+            });
+
+      try {
+        const result = await shareAyahLink({
+          title: `${surahInfo.englishName} - Ayah ${ayah.numberInSurah}`,
+          text: `Listen to ${surahInfo.englishName} (${surahInfo.number}:${ayah.numberInSurah})`,
+          url: shareUrl,
+        });
+        toast({
+          title: result === 'shared' ? 'Shared' : 'Link copied',
+          description: `${surahInfo.englishName} Ayah ${ayah.numberInSurah}`,
+          status: 'success',
+          duration: 2000,
+          isClosable: true,
+        });
+      } catch (err) {
+        if (err?.name !== 'AbortError') {
+          toast({
+            title: 'Could not share link',
+            status: 'warning',
+            duration: 2500,
+            isClosable: true,
+          });
+        }
+      }
+    },
+    [surahInfo, currentReciter, generateShareableLink, toast]
+  );
+
+  const handleDownloadAyah = useCallback(
+    async (ayah) => {
+      if (!surahInfo || !ayah) return;
+      const url = getAyahAudioUrl?.(surahInfo.number, ayah.numberInSurah, currentReciter);
+      if (!url) {
+        toast({
+          title: 'Download unavailable',
+          description: 'Audio URL is not available for this reciter.',
+          status: 'info',
+          duration: 2500,
+          isClosable: true,
+        });
+        return;
+      }
+
+      const paddedSurah = String(surahInfo.number).padStart(3, '0');
+      const paddedAyah = String(ayah.numberInSurah).padStart(3, '0');
+      const filename = `${paddedSurah}-${paddedAyah}-${currentReciter}.mp3`;
+
+      const status = await downloadAudioFile(url, filename);
+      toast({
+        title: status === 'opened' ? 'Opened audio link' : 'Downloading Ayah',
+        description: filename,
+        status: 'info',
+        duration: 2200,
+        isClosable: true,
+      });
+    },
+    [surahInfo, currentReciter, getAyahAudioUrl, toast]
+  );
+
+  const handleDirectShare = useCallback(async () => {
+    if (!surahInfo || !ayahRange || ayahRange[0] == null || ayahRange[1] == null) {
+      toast({
+        title: 'Invalid ayah range',
+        description: 'Please select a valid range of ayahs to share.',
+        status: 'warning',
+        duration: 3000,
+        isClosable: true,
+      });
       return;
     }
-    const sortedSelectedAyahs = [...selectedAyahs].sort((a, b) => a.numberInSurah - b.numberInSurah);
-    navigate('/tafsirs', { state: { selectedAyahsData: sortedSelectedAyahs, surahInfo: surahInfo } });
-  }, [selectedAyahs, surahInfo, navigate, toast]);
 
-  const debouncedSetSelectedAyahs = useMemo(
-    () =>
-      debounce((val) => {
-        const [start, end] = val;
-        if (selectedSurahData) {
-          const newSelected = selectedSurahData.filter(
-            (ayah) => ayah.numberInSurah >= start && ayah.numberInSurah <= end
-          );
-          setSelectedAyahs(newSelected);
+    const link = generateShareableLink(surahInfo.number, ayahRange[0], ayahRange[1]);
+    try {
+      await navigator.clipboard.writeText(link);
+      toast({
+        title: 'Link copied!',
+        description: `Shareable link for ${surahInfo.englishName} (${ayahRange[0]}-${ayahRange[1]}) copied to clipboard.`,
+        status: 'success',
+        duration: 5000,
+        isClosable: true,
+      });
+    } catch (err) {
+      console.error('Failed to copy link:', err);
+      toast({
+        title: 'Failed to copy link',
+        status: 'error',
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  }, [surahInfo, ayahRange, generateShareableLink, toast]);
+
+  const loadSavedSet = useCallback(
+    (set) => {
+      const startAyah = Number(set.rangeStart) || 1;
+      const endAyah = Number(set.rangeEnd) || startAyah;
+      onMemorizationSetsClose();
+      isDraggingRangeRef.current = false;
+
+      if (surahInfo && surahInfo.number === set.surahNumber && Array.isArray(selectedSurahData) && selectedSurahData.length > 0) {
+        const ayahsInRange = selectedSurahData
+          .filter((ayah) => ayah.numberInSurah >= startAyah && ayah.numberInSurah <= endAyah)
+          .map((ayah) => ayah.numberInSurah);
+        setIsBulkMode(true);
+        setShowRangeBox(false);
+        setAyahRange([startAyah, endAyah]);
+        setSelectedAyahs(ayahsInRange);
+
+        const endIdx = allAyahs.findIndex((ayah) => ayah.numberInSurah === endAyah);
+        if (endIdx !== -1) {
+          setVisibleAyahs((prev) => {
+            const neededCount = Math.max(prev.length, endIdx + 1, ITEMS_PER_PAGE);
+            return allAyahs.slice(0, neededCount);
+          });
         }
-      }, 100),
-    [selectedSurahData]
+        setLinkParams(null);
+      } else {
+        setSurahNumber(set.surahNumber);
+        setLinkParams({
+          surahNum: set.surahNumber,
+          startAyah,
+          endAyah,
+        });
+      }
+
+      toast({
+        title: `Loaded ${set.surahName} Ayahs ${startAyah}-${endAyah}`,
+        status: 'info',
+        duration: 3000,
+        isClosable: true,
+      });
+    },
+    [onMemorizationSetsClose, toast, surahInfo, selectedSurahData, allAyahs]
   );
+
+  const loadFavoriteSurah = useCallback(
+    (surah) => {
+      onFavoritesClose();
+      setIsBulkMode(false);
+      setLinkParams(null);
+      setSurahNumber(surah.surahNumber);
+      toast({
+        title: `Loaded favorite Surah: ${surah.englishName}`,
+        status: 'info',
+        duration: 3000,
+        isClosable: true,
+      });
+    },
+    [onFavoritesClose, toast]
+  );
+
+  const [jumpModalOpen, setJumpModalOpen] = useState(false);
+  const [jumpTargetInput, setJumpTargetInput] = useState('1');
+  const jumpTargetRef = useRef(null);
+  const totalSurahAyahs = Number(surahInfo?.numberOfAyahs || selectedSurahData?.length || allAyahs?.length || 0);
+
+  const handleJumpToAyah = useCallback((currentAyahNum) => {
+    const maxAyah = totalSurahAyahs > 0 ? totalSurahAyahs : 1;
+    const fallback = Math.min(Math.max(Number(currentAyahNum) || 1, 1), maxAyah);
+    setJumpTargetInput(String(fallback));
+    setJumpModalOpen(true);
+  }, [totalSurahAyahs]);
+
+  const executeJumpToAyah = useCallback((rawTarget) => {
+    const maxAyah = totalSurahAyahs > 0 ? totalSurahAyahs : 1;
+    const parsed = parseInt(String(rawTarget ?? '').trim(), 10);
+    if (Number.isNaN(parsed)) return;
+    const clamped = Math.min(Math.max(parsed, 1), maxAyah);
+
+    if (jumpRetryTimerRef.current) {
+      clearTimeout(jumpRetryTimerRef.current);
+      jumpRetryTimerRef.current = null;
+    }
+
+    const seq = ++jumpSeqRef.current;
+    jumpTargetRef.current = clamped;
+    jumpLockRef.current = { target: clamped, seq, until: Date.now() + 3500 };
+    setJumpTargetInput(String(clamped));
+    setJumpModalOpen(false);
+    setResumedAyahNumber(clamped);
+
+    if (Array.isArray(visibleAyahs) && Array.isArray(allAyahs) && clamped > visibleAyahs.length) {
+      setVisibleAyahs(allAyahs);
+    }
+
+    if (isPlaying && Array.isArray(selectedSurahData) && selectedSurahData.length > 0) {
+      const targetIdx = selectedSurahData.findIndex(
+        (a) => Number(a?.numberInSurah) === clamped
+      );
+      const resolvedIdx = targetIdx !== -1 ? targetIdx : Math.min(clamped - 1, selectedSurahData.length - 1);
+      if (resolvedIdx >= 0) {
+        if (isPlayingBulkMode && Array.isArray(selectedAyahs) && selectedAyahs.length > 0) {
+          const remainingNums = [...selectedAyahs]
+            .map(Number)
+            .filter((n) => n >= clamped)
+            .sort((a, b) => a - b);
+          const remainingIndices = remainingNums
+            .map((n) => selectedSurahData.findIndex((a) => Number(a?.numberInSurah) === n))
+            .filter((idx) => idx !== -1);
+          if (remainingIndices.length > 0) {
+            handleAyahClick(remainingIndices[0], remainingIndices);
+          } else {
+            handleAyahClick(resolvedIdx);
+          }
+        } else {
+          handleAyahClick(resolvedIdx);
+        }
+      }
+    }
+
+    let attempts = 0;
+    const scrollNow = () => {
+      if (seq !== jumpSeqRef.current) return;
+      attempts += 1;
+      const lock = jumpLockRef.current;
+      const target = (lock && Date.now() < lock.until && lock.target) ? lock.target : clamped;
+      const el =
+        document.getElementById(`ayah-${target}`) ||
+        ayahRefs?.current?.[target] ||
+        document.querySelector(`[data-ayah="${target}"]`);
+      if (el && typeof el.scrollIntoView === 'function') {
+        const prevAnchor = document.documentElement.style.overflowAnchor;
+        document.documentElement.style.overflowAnchor = 'none';
+        el.scrollIntoView({ behavior: 'instant', block: 'center' });
+        requestAnimationFrame(() => {
+          document.documentElement.style.overflowAnchor = prevAnchor || '';
+        });
+        return;
+      }
+      if (attempts < 40) {
+        jumpRetryTimerRef.current = setTimeout(scrollNow, 50);
+      }
+    };
+    requestAnimationFrame(() => {
+      if (seq !== jumpSeqRef.current) return;
+      requestAnimationFrame(scrollNow);
+    });
+  }, [totalSurahAyahs, ayahRefs, visibleAyahs, allAyahs, selectedSurahData, isPlaying, isPlayingBulkMode, selectedAyahs, handleAyahClick]);
+
   return (
     <>
       <Box w="full" minH="100vh" py={6} px={{ base: 2, md: 4 }}>
-        <Flex
-  justify="space-between"
-  align="center"
-  mb={6}
-  flexDirection="row"
-  gap={2}
->
-  <Heading size="xl" color={headingColor}>
-    AdQuran
-  </Heading>
+        <Flex justify="space-between" align="center" mb={6} flexDirection="row" gap={2}>
+          <Heading size="xl" color={headingColor}>
+            AdQuran
+          </Heading>
 
-  <Flex
-    display="flex"
-    justify="flex-end"
-    gap={1}
-    alignItems="center"
-    flexShrink={1}
-    wrap="nowrap" // Prevents wrapping
-  >
-    {/* Desktop-only buttons */}
-    <IconButton
-      display={{ base: 'none', md: 'flex' }}
-      icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
-      onClick={toggleColorMode}
-      aria-label="Toggle theme"
-      color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
-      variant="ghost"
-    />
-    {/* This button is now always rendered */}
-    <Tooltip label="Bulk Ayah Selection">
-      <IconButton
-        // Conditionally show/hide based on surahInfo
-        display={{ base: surahInfo ? 'flex' : 'none', md: 'flex' }}
-        icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
-        onClick={() => {
-          setIsBulkMode(!isBulkMode);
-          setSelectedAyahs([]);
-          stopAudio();
-          if (surahInfo) {
-            setAyahRange([1, surahInfo.numberOfAyahs]);
-          } else {
-            setAyahRange([1, 1]);
-          }
-        }}
-        colorScheme={isBulkMode ? 'blue' : 'gray'}
-        aria-label="Bulk mode"
-      />
-    </Tooltip>
-    <Tooltip label="View Favorite Surah's">
-      <IconButton
-        icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
-        onClick={onFavoritesOpen}
-        aria-label="Favorites"
-      />
-    </Tooltip>
-    <Tooltip label="View Saved Ayah Sets">
-      <IconButton
-        icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
-        onClick={onMemorizationSetsOpen}
-        aria-label="Saved Memorization Sets"
-      />
-    </Tooltip>
-    <Button
-      display={{ base: 'none', md: 'flex' }}
-      leftIcon={<MdSettings />}
-      onClick={onOpen}
-      bg={settingsButtonBg}
-      color={settingsButtonColor}
-      _hover={{ bg: settingsButtonHoverBg }}
-    >
-      Settings
-    </Button>
-    {/* Mobile-only menu and theme toggle */}
-    <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={2}>
-      <IconButton
-        icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
-        onClick={toggleColorMode}
-        aria-label="Toggle theme"
-        color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
-        variant="ghost"
-      />
-      <IconButton
-        icon={<MdMenu />}
-        aria-label="Open Menu"
-        onClick={onOpen}
-        bg={mobileMenuButtonBg}
-        color={mobileMenuButtonColor}
-        _hover={{ bg: mobileMenuButtonHoverBg }}
-      />
-    </Flex>
-  </Flex>
-</Flex>
- 
+          <Flex
+            display="flex"
+            justify="flex-end"
+            gap={1}
+            alignItems="center"
+            flexShrink={1}
+            wrap="nowrap"
+          >
+            <IconButton
+              display={{ base: 'none', md: 'flex' }}
+              icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
+              onClick={toggleColorMode}
+              aria-label="Toggle theme"
+              color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
+              variant="ghost"
+            />
+            {surahNumber && (
+              <Tooltip label="Bulk Ayah Selection">
+                <IconButton
+                  icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
+                  onClick={() => {
+                    const nextBulkState = !isBulkMode;
+                    setIsBulkMode(nextBulkState);
+                    setShowRangeBox(nextBulkState);
+                    setSelectedAyahs([]);
+                    stopAudio();
+                    if (surahInfo) {
+                      setAyahRange([1, surahInfo.numberOfAyahs]);
+                    } else {
+                      setAyahRange([1, 1]);
+                    }
+                    if (nextBulkState) {
+                      toast({
+                        title: 'Bulk Ayah Selection Enabled',
+                        description: 'Use the slider to select a range of ayahs.',
+                        status: 'info',
+                        duration: 3000,
+                        isClosable: true,
+                      });
+                    }
+                  }}
+                  colorScheme={isBulkMode ? 'blue' : 'gray'}
+                  aria-label="Bulk mode"
+                />
+              </Tooltip>
+            )}
+            <Tooltip label="View Favorite Surahs">
+              <IconButton
+                icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
+                onClick={onFavoritesOpen}
+                aria-label="Favorites"
+              />
+            </Tooltip>
+            <Tooltip label="View Saved Ayah Sets">
+              <IconButton
+                icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
+                onClick={onMemorizationSetsOpen}
+                aria-label="Saved Memorization Sets"
+              />
+            </Tooltip>
+            <Button
+              ref={btnRef}
+              display={{ base: 'none', md: 'flex' }}
+              leftIcon={<MdSettings />}
+              onClick={onOpen}
+              bg={settingsButtonBg}
+              color={settingsButtonColor}
+              _hover={{ bg: settingsButtonHoverBg }}
+            >
+              Settings
+            </Button>
+            <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={2}>
+              <IconButton
+                icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
+                onClick={toggleColorMode}
+                aria-label="Toggle theme"
+                color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
+                variant="ghost"
+              />
+              <IconButton
+                icon={<MdMenu />}
+                aria-label="Open Menu"
+                onClick={onOpen}
+                bg={mobileMenuButtonBg}
+                color={mobileMenuButtonColor}
+                _hover={{ bg: mobileMenuButtonHoverBg }}
+              />
+            </Flex>
+          </Flex>
+        </Flex>
 
-        {/* ✅ Updated Fixed Header */}
         {showHeader && surahInfo && (
           <Box
             position="sticky"
@@ -1211,7 +1313,6 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
             borderBottomWidth="1px"
             borderColor={borderColor}
             textAlign="center"
-            // ✅ Dynamically set opacity and transition
             opacity={headerOpacity}
             transition="opacity 0.2s ease-in-out"
           >
@@ -1219,7 +1320,8 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
               {surahInfo.englishName}
             </Heading>
             <Text fontSize="md" color={grayTextColor}>
-              {surahInfo.englishNameTranslation} | Revelation: {surahInfo.revelationType} | Ayahs: {surahInfo.numberOfAyahs}
+              {surahInfo.englishNameTranslation} | Revelation: {surahInfo.revelationType} | Ayahs:{' '}
+              {surahInfo.numberOfAyahs}
             </Text>
           </Box>
         )}
@@ -1227,7 +1329,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         <Card mt={6} mb={6} bg={modalBg} borderColor={borderColor} borderWidth="1px">
           <CardBody>
             <Grid
-              templateColumns={{ base: "1fr", md: "2fr 3fr" }}
+              templateColumns={{ base: '1fr', md: '2fr 3fr' }}
               gap={{ base: 4, md: 6 }}
               alignItems="center"
             >
@@ -1237,16 +1339,18 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
                   <Select
                     onChange={(e) => {
                       const value = e.target.value;
-                      if (value === "") {
+                      if (value === '') {
                         setSurahNumber(null);
+                        handleSurahChange(null);
                       } else {
-                        setSurahNumber(parseInt(value));
+                        autoPlayNextSurahRef.current = false;
+                        setSurahNumber(parseInt(value, 10));
                       }
                     }}
                     placeholder="Choose a Surah"
                     size="lg"
                     variant="filled"
-                    value={surahNumber || ""}
+                    value={surahNumber || ''}
                     focusBorderColor="brand.500"
                     bg={inputBg}
                     borderColor={inputBorder}
@@ -1258,7 +1362,8 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
                         key={surah.number}
                         style={{ backgroundColor: optionBg, color: optionColor }}
                       >
-                        {cachedSurahs.has(surah.number) ? '• ' : ''}{surah.number}. {surah.englishName} ({surah.name})
+                        {cachedSurahs.has(surah.number) ? '• ' : ''}
+                        {surah.number}. {surah.englishName} ({surah.name})
                       </option>
                     ))}
                   </Select>
@@ -1267,11 +1372,11 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
               <GridItem>
                 <Flex direction="column" gap={4}>
                   <Wrap spacing={2} justify={{ base: 'center', md: 'flex-start' }}>
-                    {currentLanguages.map(lang => (
+                    {currentLanguages.map((lang) => (
                       <WrapItem key={lang}>
                         <Tag size="md" colorScheme="blue" borderRadius="full">
                           <TagLeftIcon as={FaLanguage} />
-                          <TagLabel>{translationNames[lang] || lang}</TagLabel>
+                          <TagLabel>{TRANSLATION_NAMES[lang] || lang}</TagLabel>
                         </Tag>
                       </WrapItem>
                     ))}
@@ -1298,13 +1403,15 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
                         </Tooltip>
                       </>
                     )}
-                    <IconButton
-                      icon={isFavorited() ? <FaHeart color="red" /> : <FaRegHeart />}
-                      onClick={toggleFavorite}
-                      aria-label={isFavorited() ? "Remove from favorites" : "Add to favorites"}
-                      colorScheme={isFavorited() ? "red" : "gray"}
-                      variant="ghost"
-                    />
+                    {surahNumber && (
+                      <IconButton
+                        icon={isFavorited ? <FaHeart color="red" /> : <FaRegHeart />}
+                        onClick={toggleFavorite}
+                        aria-label="Toggle favorite"
+                        colorScheme={isFavorited ? 'red' : 'gray'}
+                        variant="ghost"
+                      />
+                    )}
                   </Flex>
                 </Flex>
               </GridItem>
@@ -1315,77 +1422,169 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         {isLoadingAyahs ? (
           <Center py={10}>
             <Spinner size="xl" color="brand.500" thickness="4px" />
-            <Text ml={4} fontSize="lg" color={optionColor}>Loading Ayahs...</Text>
+            <Text ml={4} fontSize="lg" color={optionColor}>
+              Loading Ayahs...
+            </Text>
           </Center>
         ) : errorMessage && !selectedSurahData ? (
-          <Text color="red.500" textAlign="center" fontSize="lg">{errorMessage}</Text>
-        ) : selectedSurahData && (
-          <Stack spacing={4}>
-            {isBulkMode && surahInfo && surahInfo.numberOfAyahs > 0 && (
-              <Box p={4} borderWidth="1px" borderRadius="lg" mb={4} bg={bulkModeBoxBg} borderColor={borderColor}>
-                <FormLabel color={optionColor}>
-                  Select Ayah Range ({ayahRange[0]} to {ayahRange[1]})
-                </FormLabel>
-                <RangeSlider
-                  aria-label={['min-ayah', 'max-ayah']}
-                  min={1}
-                  max={surahInfo.numberOfAyahs}
-                  step={1}
-                  value={ayahRange}
-                  onChange={(val) => setAyahRange(val)}
-                  onChangeEnd={(val) => handleAyahRangeChange(val)}
-                  colorScheme="green"
+          <Text color="red.500" textAlign="center" fontSize="lg">
+            {errorMessage}
+          </Text>
+        ) : (
+          selectedSurahData && (
+            <Stack spacing={4}>
+              {isBulkMode && showRangeBox && surahInfo && surahInfo.numberOfAyahs > 0 && (
+                <Box
+                  position="sticky"
+                  top={{ base: '68px', md: '76px' }}
+                  zIndex={15}
+                  p={4}
+                  borderWidth="1px"
+                  borderRadius="lg"
+                  mb={4}
+                  bg={bulkModeBoxBg}
+                  borderColor={borderColor}
+                  boxShadow="md"
+                  maxW="100%"
+                  overflowX="hidden"
                 >
-                  <RangeSliderTrack>
-                    <RangeSliderFilledTrack />
-                  </RangeSliderTrack>
-                  <Tooltip hasArrow bg='green.500' color='white' placement='top' label={`${ayahRange[0]}`} isOpen>
-                    <RangeSliderThumb index={0} />
-                  </Tooltip>
-                  <Tooltip hasArrow bg='green.500' color='white' placement='top' label={`${ayahRange[1]}`} isOpen>
-                    <RangeSliderThumb index={1} />
-                  </Tooltip>
-                </RangeSlider>
-                <Button onClick={() => handleAyahRangeChange([1, surahInfo.numberOfAyahs])} size="sm">Select All</Button>
-              </Box>
-            )}
-            {visibleAyahs
-              .filter(ayah => isBulkMode ? (ayah.numberInSurah >= ayahRange[0] && ayah.numberInSurah <= ayahRange[1]) : true)
-              .map((ayah, index) => {
-                const isSelected = selectedAyahs.some(sAyah => sAyah.number === ayah.number);
-                const isTafsirVisible = visibleTafsirAyah === ayah.numberInSurah;
-                return (
-                  <AyahCard
-                    key={ayah.number}
-                    ayah={ayah}
-                    index={index}
-                    currentlyPlayingAyahIndex={currentlyPlayingAyahIndex}
-                    isSelected={isSelected}
-                    toggleAyahSelection={toggleAyahSelection}
-                    handleAyahClick={() => handleAyahClick(index)}
-                    stopAudio={stopAudio}
-                    ayahRefs={ayahRefs}
-                    highlightColor={highlightColor}
-                    arabicFontSize={arabicFontSize}
-                    translationFontSize={translationFontSize}
-                    grayTextColor={grayTextColor}
-                    arabicTextColor={arabicTextColor}
-                    cachedAyahAudio={cachedAyahAudio}
-                    arabicScript={arabicScript}
-                    fontFamily={selectedFont}
-                    translationNames={translationNames}
-                    surahName={surahInfo.englishName}
-                    onViewTafsir={toggleTafsir}
-                    isTafsirVisible={isTafsirVisible}
-                    surahInfo={surahInfo}
-                    selectedTafsirs={selectedTafsirs}
-                    tafsirNames={tafsirNames}
-                    currentLanguages={currentLanguages}
-                    ref={(el) => (ayahRefs.current[ayah.numberInSurah] = el)}
-                  />
-                );
-              })}
-          </Stack>
+                  <FormLabel color={optionColor} mt={5} mb={3}>
+                    Select Ayah Range ({ayahRange[0]} to {ayahRange[1]})
+                  </FormLabel>
+                  <Box px={2}>
+                    <RangeSlider
+                      aria-label="Select ayah range"
+                      min={1}
+                      max={surahInfo.numberOfAyahs}
+                      step={1}
+                      value={ayahRange}
+                      onChange={(val) => {
+                        isDraggingRangeRef.current = true;
+                        setAyahRange(val);
+                      }}
+                      onChangeEnd={(val) => {
+                        isDraggingRangeRef.current = false;
+                        handleAyahRangeChange(val);
+                      }}
+                      colorScheme="green"
+                    >
+                      <RangeSliderTrack>
+                        <RangeSliderFilledTrack />
+                      </RangeSliderTrack>
+                      <Tooltip
+                        hasArrow
+                        bg="green.500"
+                        color="white"
+                        placement="top"
+                        label={`${ayahRange[0]}`}
+                      >
+                        <RangeSliderThumb index={0} aria-label="Minimum ayah" />
+                      </Tooltip>
+                      <Tooltip
+                        hasArrow
+                        bg="green.500"
+                        color="white"
+                        placement="top"
+                        label={`${ayahRange[1]}`}
+                      >
+                        <RangeSliderThumb index={1} aria-label="Maximum ayah" />
+                      </Tooltip>
+                    </RangeSlider>
+                  </Box>
+                  <Flex gap={2} mt={3} wrap="wrap" align="center">
+                    <Button
+                      onClick={() => handleAyahRangeChange([1, surahInfo.numberOfAyahs])}
+                      size="sm"
+                    >
+                      Select All
+                    </Button>
+                    {selectedAyahs.length > 0 && (
+                      <>
+                        <Button
+                          leftIcon={<MdBookmark />}
+                          colorScheme="orange"
+                          size="sm"
+                          onClick={handleSaveSelection}
+                        >
+                          Save
+                        </Button>
+                        <Tooltip label="Copy shareable link for this range">
+                          <IconButton
+                            icon={<FaShare />}
+                            size="sm"
+                            aria-label="Copy shareable link"
+                            onClick={() => {
+                              const start = Math.min(...selectedAyahs);
+                              const end = Math.max(...selectedAyahs);
+                              const url = generateShareableLink(surahInfo.number, start, end);
+                              navigator.clipboard?.writeText(url);
+                              toast({
+                                title: 'Link copied!',
+                                description: 'Shareable range link copied to clipboard.',
+                                status: 'success',
+                                duration: 2500,
+                                isClosable: true,
+                              });
+                            }}
+                          />
+                        </Tooltip>
+                      </>
+                    )}
+                  </Flex>
+                </Box>
+              )}
+
+              {visibleAyahs
+                .filter((ayah) =>
+                  isBulkMode
+                    ? ayah.numberInSurah >= ayahRange[0] && ayah.numberInSurah <= ayahRange[1]
+                    : true
+                )
+                .map((ayah, index) => {
+                  const isSelected = selectedAyahs.includes(ayah.numberInSurah);
+                  const isTafsirVisible = visibleTafsirAyah === ayah.numberInSurah;
+                  return (
+                    <AyahCard
+                      key={ayah.number}
+                      ayah={ayah}
+                      index={index}
+                      currentlyPlayingAyahIndex={currentlyPlayingAyahIndex}
+                    isPlayed={Boolean(playedAyahs && (typeof playedAyahs.has === 'function' ? playedAyahs.has(`${surahNumber}:${ayah.numberInSurah}`) : playedAyahs[`${surahNumber}:${ayah.numberInSurah}`]))}
+                      isSelected={isSelected}
+                      toggleAyahSelection={() => toggleAyahSelection(ayah.numberInSurah)}
+                      onAudioAction={() => { markAyahPlayed(`${surahNumber}:${ayah.numberInSurah}`); playOrStopAyah(ayah.numberInSurah); }}
+                      stopAudio={stopAudio}
+                      ayahRefs={ayahRefs}
+                      highlightColor={highlightColor}
+                      arabicFontSize={arabicFontSize}
+                      translationFontSize={translationFontSize}
+                      grayTextColor={grayTextColor}
+                      arabicTextColor={arabicTextColor}
+                      cachedAyahAudio={cachedAyahAudio}
+                      arabicScript={arabicScript}
+                      fontFamily={selectedFont}
+                      translationNames={TRANSLATION_NAMES}
+                      surahName={surahInfo?.englishName || ''}
+                      onViewTafsir={toggleTafsir}
+                      isTafsirVisible={isTafsirVisible}
+                      surahInfo={surahInfo}
+                      selectedTafsirs={selectedTafsirs}
+                      tafsirNames={TAFSIR_NAMES}
+                      currentLanguages={currentLanguages}
+                      ref={(el) => {
+                        ayahRefs.current[ayah.numberInSurah] = el;
+                      }}
+                      isPlayingBulkMode={isPlayingBulkMode}
+                      isLastResumed={resumedAyahNumber === ayah.numberInSurah}
+                      onOpenSettings={onOpen}
+                      onShareAyah={handleShareAyah}
+                      onJumpToAyah={handleJumpToAyah}
+                      onDownloadAyah={handleDownloadAyah}
+                    />
+                  );
+                })}
+            </Stack>
+          )
         )}
       </Box>
 
@@ -1408,7 +1607,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
 
       <UI.SettingsDrawer
         isOpen={isOpen}
-        onClose={onClose}
+        onClose={handleSettingsClose}
         btnRef={btnRef}
         colorMode={colorMode}
         toggleColorMode={toggleColorMode}
@@ -1428,9 +1627,9 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         setTempTranslationFontSize={setTempTranslationFontSize}
         debouncedSetTranslationFontSize={debouncedSetTranslationFontSize}
         toast={toast}
-        translationNames={translationNames}
-        tafsirNames={tafsirNames}
+        stopAudio={stopAudio}
       />
+
       <UI.FavoritesModal
         isOpen={isFavoritesOpen}
         onClose={onFavoritesClose}
@@ -1438,6 +1637,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         setFavorites={setFavorites}
         loadFavoriteSurah={loadFavoriteSurah}
       />
+
       <UI.MemorizationSetsModal
         isOpen={isMemorizationSetsOpen}
         onClose={onMemorizationSetsClose}
@@ -1446,15 +1646,52 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         loadSavedSet={loadSavedSet}
         handleShareSet={handleShareSet}
       />
-      <UI.EndOfSurahModal
-        isOpen={isEndOfSurahPromptOpen}
-        onClose={onEndOfSurahPromptClose}
-        surahInfo={surahInfo}
-        replayCount={replayCount}
-        setReplayCount={setReplayCount}
-        replayCurrentSurah={replayCurrentSurah}
+
+      <SurahCompleteModal
+        isOpen={isSurahCompleteModalOpen}
+        onClose={() => setIsSurahCompleteModalOpen(false)}
+        repeatSurah={repeatSurah}
         playNextSurah={playNextSurah}
+        currentSurahName={currentSurahName}
+        nextSurahName={nextSurahName}
       />
+      <Modal isOpen={jumpModalOpen} onClose={() => setJumpModalOpen(false)} isCentered size="xs" returnFocusOnClose={false}>
+        <ModalOverlay />
+        <ModalContent bg="gray.800" color="white" borderWidth="1px" borderColor="gray.700">
+          <ModalHeader fontSize="md">Jump to Ayah</ModalHeader>
+          <ModalCloseButton />
+          <ModalBody>
+            <Stack spacing={3}>
+              <Text fontSize="xs" color="gray.400">
+                {totalSurahAyahs > 0 ? `Select an Ayah (1–${totalSurahAyahs})` : 'Select an Ayah'}
+              </Text>
+              <Select
+                value={jumpTargetInput}
+                onChange={(e) => setJumpTargetInput(e.target.value)}
+                autoFocus
+              >
+                {Array.from({ length: Math.max(totalSurahAyahs, 1) }, (_, idx) => idx + 1).map((num) => (
+                  <option key={num} value={String(num)} style={{ color: 'black' }}>
+                    Ayah {num}
+                  </option>
+                ))}
+              </Select>
+              <HStack spacing={2} wrap="wrap">
+                <Button size="xs" variant="outline" onClick={() => executeJumpToAyah((parseInt(jumpTargetInput, 10) || 1) - 5)}>-5</Button>
+                <Button size="xs" variant="outline" onClick={() => executeJumpToAyah((parseInt(jumpTargetInput, 10) || 1) + 5)}>+5</Button>
+                <Button size="xs" variant="ghost" onClick={() => executeJumpToAyah(1)}>Start</Button>
+                {totalSurahAyahs > 0 && (
+                  <Button size="xs" variant="ghost" onClick={() => executeJumpToAyah(totalSurahAyahs)}>End</Button>
+                )}
+              </HStack>
+            </Stack>
+          </ModalBody>
+          <ModalFooter gap={2}>
+            <Button size="sm" variant="ghost" onClick={() => setJumpModalOpen(false)}>Cancel</Button>
+            <Button size="sm" colorScheme="teal" onClick={() => executeJumpToAyah(jumpTargetInput)}>Go</Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </>
   );
 };
