@@ -1,4 +1,4 @@
-﻿import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const SKIP_SPLASH_KEY = 'qalamquran_skip_splash';
 
