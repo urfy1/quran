@@ -102,3 +102,10 @@ body {
 .tafsir-content-wrapper * {
   font-family: 'Scheherazade New', 'Inter', sans-serif !important;
 }
+/* QURAN_FONT_METRICS_GUARD */
+[style*="KFGQPC Nastaleeq"],
+[style*="me_quran"] {
+  line-height: 2.45 !important;
+  letter-spacing: 0 !important;
+  word-spacing: normal !important;
+}

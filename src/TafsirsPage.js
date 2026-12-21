@@ -128,7 +128,6 @@ const TafsirAyahCard = ({
           dir="rtl"
           fontFamily="Amiri, serif"
           lineHeight="2"
-          letterSpacing="1px"
           mb={3}
           color={arabicTextColor}
         >
