@@ -52,6 +52,7 @@ export const OfflineAudioDrawer = ({
     typeof navigator !== 'undefined' ? navigator.onLine : true
   );
   const [loading, setLoading] = useState(false);
+  const [expandedSurah, setExpandedSurah] = useState(null);
 
   const cardBg = useColorModeValue('gray.50', 'whiteAlpha.100');
   const borderCol = useColorModeValue('gray.200', 'gray.700');
@@ -120,7 +121,20 @@ export const OfflineAudioDrawer = ({
       }
       groups.get(num).swCount += info.count || 0;
     }
-    return Array.from(groups.values()).sort((a, b) => a.surahNumber - b.surahNumber);
+    const list = Array.from(groups.values()).sort((a, b) => a.surahNumber - b.surahNumber);
+    for (const group of list) {
+      const seen = new Set();
+      group.ayahs = group.items
+        .filter((it) => it.surah > 0 && it.ayah > 0)
+        .filter((it) => {
+          const k = `${it.surah}:${it.ayah}:${it.reciter}`;
+          if (seen.has(k)) return false;
+          seen.add(k);
+          return true;
+        })
+        .sort((a, b) => a.ayah - b.ayah || a.reciter.localeCompare(b.reciter));
+    }
+    return list;
   }, [forageKeys, swSummary]);
 
   const handleClearHistory = async () => {
@@ -218,6 +232,9 @@ export const OfflineAudioDrawer = ({
                   <Stack spacing={2}>
                     {groupedCache.map((group) => {
                       const surahObj = surahNameMap.get(group.surahNumber);
+                      const isExpanded = expandedSurah === group.surahNumber;
+                      const firstAyah = group.ayahs?.[0]?.ayah || 1;
+                      const totalCount = Math.max(group.items.length, group.swCount || 0);
                       return (
                         <Box
                           key={group.surahNumber}
@@ -227,16 +244,62 @@ export const OfflineAudioDrawer = ({
                           borderWidth="1px"
                           borderColor={borderCol}
                         >
-                          <Flex justify="space-between" align="center">
-                            <Text fontSize="sm" fontWeight="medium">
-                              {group.surahNumber
-                                ? `${group.surahNumber}. ${surahObj?.englishName || 'Surah'}`
-                                : 'General Audio Cache'}
-                            </Text>
-                            <Badge colorScheme="purple">
-                              {group.items.length} app{group.swCount ? ` · ${group.swCount} SW` : ''}
-                            </Badge>
+                          <Flex justify="space-between" align="center" gap={2}>
+                            <Box
+                              flex="1"
+                              cursor="pointer"
+                              onClick={() =>
+                                setExpandedSurah(isExpanded ? null : group.surahNumber)
+                              }
+                            >
+                              <Text fontSize="sm" fontWeight="medium">
+                                {group.surahNumber
+                                  ? `${group.surahNumber}. ${surahObj?.englishName || 'Surah'}`
+                                  : 'General Audio Cache'}
+                              </Text>
+                              {group.ayahs?.length > 0 && (
+                                <Text fontSize="xs" color="gray.400">
+                                  {group.ayahs.length} cached Ayah{group.ayahs.length === 1 ? '' : 's'} · tap to {isExpanded ? 'hide' : 'pick'}
+                                </Text>
+                              )}
+                            </Box>
+                            <Flex align="center" gap={1.5}>
+                              <Badge colorScheme="purple">
+                                {totalCount}
+                              </Badge>
+                              {group.surahNumber > 0 && onJumpToAyah && (
+                                <Button
+                                  size="xs"
+                                  colorScheme="teal"
+                                  variant="outline"
+                                  onClick={() => {
+                                    onJumpToAyah(group.surahNumber, firstAyah);
+                                    onClose();
+                                  }}
+                                >
+                                  Open
+                                </Button>
+                              )}
+                            </Flex>
                           </Flex>
+                          {isExpanded && group.ayahs?.length > 0 && (
+                            <Flex wrap="wrap" gap={1.5} mt={2.5} pt={2} borderTopWidth="1px" borderColor={borderCol}>
+                              {group.ayahs.map((entry) => (
+                                <Button
+                                  key={entry.raw}
+                                  size="xs"
+                                  variant="solid"
+                                  colorScheme="teal"
+                                  onClick={() => {
+                                    onJumpToAyah?.(entry.surah, entry.ayah);
+                                    onClose();
+                                  }}
+                                >
+                                  Ayah {entry.ayah}
+                                </Button>
+                              ))}
+                            </Flex>
+                          )}
                         </Box>
                       );
                     })}
