@@ -1,18 +1,18 @@
 @font-face {
   font-family: 'KFGQPC HAFS Uthmanic Script Regular';
-  src: url('./fonts/KFGQPC HAFS Uthmanic Script Regular.woff2') format('woff2');
+  src: local('Scheherazade New');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'KFGQPC Uthman Taha Naskh';
-  src: url('./fonts/KFGQPC Uthman Taha Naskh.woff2') format('woff2');
+  src: local('Me Quran Volt'), local('Scheherazade New'), local('Amiri');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'KFGQPC Nastaleeq';
-  src: url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
+  src: local('Scheherazade New'), url('./fonts/KFGQPC HAFS Uthmanic Script Regular.woff2') format('woff2');
   font-display: swap;
 }
 
@@ -108,4 +108,9 @@ body {
   line-height: 2.45 !important;
   letter-spacing: 0 !important;
   word-spacing: normal !important;
+}
+@font-face {
+  font-family: 'IndoPak Nastaleeq';
+  src: local('Scheherazade New');
+  font-display: swap;
 }

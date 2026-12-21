@@ -47,8 +47,14 @@ import TafsirSection from './TafsirModal';
 
 
 
-const formatArabicWithEndMarker = (text = '') => {
-  const parts = String(text).split(/(\u06DD)/g);
+const formatArabicWithEndMarker = (text = '', fontName = '') => {
+  const normalizedFont = String(fontName).toLowerCase();
+  const isIndoPak = normalizedFont.includes('indopak') || normalizedFont.includes('indo-pak') || normalizedFont.includes('nastaleeq');
+  const cleanedText = isIndoPak
+    ? String(text).replace(/[\u06DD\u06DE\u06E9\u0600-\u0605][\u0660-\u0669\u06F0-\u06F9]*/g, '')
+    : String(text);
+
+  const parts = cleanedText.split(/(\u06DD)/g);
   return parts.map((part, idx) =>
     part === '\u06DD' ? (
       <Box
@@ -200,9 +206,9 @@ const AyahCard = React.memo(
 
       const formattedArabic = useMemo(
 
-        () => formatArabicWithEndMarker(ayah?.text),
+        () => formatArabicWithEndMarker(ayah?.text, fontFamily),
 
-        [ayah?.text]
+        [ayah?.text, fontFamily]
 
       );
 

@@ -193,7 +193,7 @@ export const SettingsDrawer = ({
                 onChange={(e) => {
                   const newFont = e.target.value;
                   setSelectedFont(newFont);
-                  if (newFont === 'KFGQPC Nastaleeq') {
+                  if (newFont === 'IndoPak Nastaleeq' || newFont === 'KFGQPC Nastaleeq') {
                     setArabicScript('quran-indopak');
                   } else if (newFont === 'Me Quran Volt') {
                     setArabicScript('me-quran');
@@ -213,7 +213,7 @@ export const SettingsDrawer = ({
               >
                 <option value="KFGQPC HAFS Uthmanic Script Regular">Hafs Uthmanic Script</option>
                 <option value="KFGQPC Uthman Taha Naskh">Uthman Taha Naskh</option>
-                <option value="KFGQPC Nastaleeq">IndoPak Nastaleeq</option>
+                <option value="IndoPak Nastaleeq">IndoPak Nastaleeq</option>
                 <option value="Me Quran Volt">Simple Madani</option>
               </Select>
             </FormControl>
@@ -318,7 +318,7 @@ export const SettingsDrawer = ({
                 textAlign="right"
                 dir="rtl"
               >
-                بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ
+                Ø¨ÙØ³Ù’Ù…Ù Ø§Ù„Ù„Ù‡Ù Ø§Ù„Ø±ÙŽÙ‘Ø­Ù’Ù…Ù°Ù†Ù Ø§Ù„Ø±ÙŽÙ‘Ø­ÙÙŠÙ…Ù
               </Text>
               <Text fontSize={`${tempTranslationFontSize}px`} mt={2} textAlign="left">
                 In the name of Allah, the Most Gracious, the Most Merciful.
@@ -572,12 +572,12 @@ export const SurahCompleteModal = ({
           <Box fontSize="xs" px={3} py={2} borderRadius="md" bg={subtleBg}>
             <Text noOfLines={1}>
               <strong>Current:</strong> {currentEng}
-              {currentSurahArabic ? ` · ${currentSurahArabic}` : ''}
+              {currentSurahArabic ? ` Â· ${currentSurahArabic}` : ''}
             </Text>
             {hasNext ? (
               <Text noOfLines={1} mt={1}>
                 <strong>Next:</strong> {nextEng}
-                {nextSurahArabic ? ` · ${nextSurahArabic}` : ''}
+                {nextSurahArabic ? ` Â· ${nextSurahArabic}` : ''}
               </Text>
             ) : (
               <Text opacity={0.75} mt={1}>
