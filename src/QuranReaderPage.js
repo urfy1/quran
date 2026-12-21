@@ -1673,31 +1673,6 @@ useEffect(() => {
                 </Box>
               )}
 
-              {Number(surahNumber) > 0 && Number(surahNumber) !== 1 && Number(surahNumber) !== 9 && Array.isArray(selectedSurahData) && selectedSurahData.length > 0 && (
-                <Box
-                  mb={4}
-                  px={5}
-                  py={4}
-                  borderRadius="lg"
-                  borderWidth="1px"
-                  borderColor={borderColor}
-                  bg={bulkModeBoxBg}
-                  textAlign="center"
-                >
-                  <Text
-                    fontSize={{ base: '2xl', md: '3xl' }}
-                    fontFamily={selectedFont}
-                    color={arabicTextColor}
-                    dir="rtl"
-                    mb={1}
-                  >
-                    {'\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u0651\u064e\u0647\u0650 \u0627\u0644\u0631\u0651\u064e\u062d\u0652\u0645\u064e\u0670\u0646\u0650 \u0627\u0644\u0631\u0651\u064e\u062d\u0650\u064a\u0645\u0650'}
-                  </Text>
-                  <Text fontSize="sm" color={grayTextColor} mb={3}>
-                    In the name of Allah, the Entirely Merciful, the Especially Merciful.
-                  </Text>
-                </Box>
-              )}
               {visibleAyahs
                 .filter((ayah) =>
                   isBulkMode
