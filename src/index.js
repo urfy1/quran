@@ -3,6 +3,7 @@ import React, { StrictMode } from 'react';
 import * as ReactDOM from 'react-dom/client';
 import App from './App';
 import './index.css';
+import './App.css';
 import reportWebVitals from './reportWebVitals';
 import * as serviceWorker from './serviceWorker'; // <-- The import is already here
 
