@@ -1401,6 +1401,14 @@ useEffect(() => {
                 variant="outline"
               />
               <IconButton
+                icon={<MdSettings />}
+                aria-label="Open Settings"
+                onClick={onOpen}
+                bg={settingsButtonBg}
+                color={settingsButtonColor}
+                _hover={{ bg: settingsButtonHoverBg }}
+              />
+              <IconButton
                 icon={<MdMenu />}
                 aria-label="Open Menu"
                 onClick={onOpen}
