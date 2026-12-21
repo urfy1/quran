@@ -113,6 +113,6 @@ body {
 }
 @font-face {
   font-family: 'IndoPak Nastaleeq';
-  src: local('Scheherazade New');
+  src: local('Scheherazade New'), url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
   font-display: swap;
 }
