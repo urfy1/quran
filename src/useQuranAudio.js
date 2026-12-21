@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { recordListenedAyah } from './audioHistoryService';
 import localforage from 'localforage';
 import { useToast } from '@chakra-ui/react';
 import { Howl } from 'howler';
@@ -281,11 +282,13 @@ const useQuranAudio = ({
       });
 
       sound.on('play', () => {
+        recordListenedAyah({ surahNumber: Number(surahNumber), ayahNumber: Number(ayah.numberInSurah), reciter: currentReciter, completed: false });
         const nextPos = bulkMode ? customPlaylistIndices.indexOf(index) + 1 : index + 1;
         preloadNextAyah(nextPos, customPlaylistIndices);
       });
 
       sound.on('end', () => {
+        recordListenedAyah({ surahNumber: Number(surahNumber), ayahNumber: Number(ayah.numberInSurah), reciter: currentReciter, completed: true });
         if (nextIndex !== null && nextIndex < selectedSurahData.length) {
           handleAyahClick(nextIndex, customPlaylistIndices);
         } else {

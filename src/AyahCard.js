@@ -367,7 +367,7 @@ const AyahCard = React.memo(
 
                         >
 
-                          Jump to Ayahâ€¦
+                          Jump to Ayah...
 
                         </MenuItem>
 

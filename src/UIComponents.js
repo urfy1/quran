@@ -529,45 +529,101 @@ export const SurahCompleteModal = ({
   playNextSurah,
   currentSurahName,
   nextSurahName,
+  currentSurahArabic = '',
+  nextSurahArabic = '',
+  playbackMode = 'manual',
 }) => {
-  const modalBg = useColorModeValue('white', 'gray.700');
-  const modalHeaderBorderColor = useColorModeValue('gray.200', 'gray.600');
+  const modalBg = useColorModeValue('white', 'gray.800');
+  const modalHeaderBorderColor = useColorModeValue('gray.200', 'gray.700');
+  const subtleBg = useColorModeValue('gray.100', 'whiteAlpha.100');
+
+  const currentEng = currentSurahName || 'Surah';
+  const hasNext = Boolean(nextSurahName && nextSurahName !== 'End of Quran');
+  const nextEng = hasNext ? nextSurahName : '';
+
+  const modeSummary =
+    playbackMode === 'repeat'
+      ? 'Surah Mode is set to repeat this Surah.'
+      : playbackMode === 'next' && hasNext
+      ? 'Surah Mode is set to advance to the next Surah.'
+      : 'Choose whether to repeat this Surah or move to the next Surah.';
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} isCentered>
+    <Modal isOpen={isOpen} onClose={onClose} isCentered size="md">
       <ModalOverlay />
-      <ModalContent bg={modalBg}>
-        <ModalHeader borderBottomWidth="1px" borderColor={modalHeaderBorderColor}>
-          {`Surah ${currentSurahName || ''} Completed`}
+      <ModalContent bg={modalBg} mx={3}>
+        <ModalHeader borderBottomWidth="1px" borderColor={modalHeaderBorderColor} pr={10}>
+          <Box>
+            <Text fontSize="lg" fontWeight="semibold" noOfLines={1}>
+              {currentEng} Completed
+            </Text>
+            {currentSurahArabic ? (
+              <Text fontSize="md" dir="rtl" textAlign="left" opacity={0.85} mt={0.5} noOfLines={1}>
+                {currentSurahArabic}
+              </Text>
+            ) : null}
+          </Box>
         </ModalHeader>
         <ModalCloseButton />
-        <ModalBody>
-          <Text>What would you like to do next?</Text>
+        <ModalBody py={4}>
+          <Text fontSize="sm" mb={3}>
+            {modeSummary}
+          </Text>
+          <Box fontSize="xs" px={3} py={2} borderRadius="md" bg={subtleBg}>
+            <Text noOfLines={1}>
+              <strong>Current:</strong> {currentEng}
+              {currentSurahArabic ? ` · ${currentSurahArabic}` : ''}
+            </Text>
+            {hasNext ? (
+              <Text noOfLines={1} mt={1}>
+                <strong>Next:</strong> {nextEng}
+                {nextSurahArabic ? ` · ${nextSurahArabic}` : ''}
+              </Text>
+            ) : (
+              <Text opacity={0.75} mt={1}>
+                End of Quran
+              </Text>
+            )}
+          </Box>
         </ModalBody>
-        <ModalFooter>
+        <ModalFooter flexDirection="column" alignItems="stretch" gap={2} pt={0}>
           <Button
             colorScheme="blue"
-            mr={3}
+            w="100%"
+            justifyContent="space-between"
             onClick={() => {
               repeatSurah?.();
               onClose();
             }}
           >
-            {`Repeat ${currentSurahName || 'Surah'}`}
+            <Text as="span" noOfLines={1}>Repeat {currentEng}</Text>
+            {currentSurahArabic ? (
+              <Text as="span" dir="rtl" fontSize="sm" opacity={0.9} ml={2}>
+                {currentSurahArabic}
+              </Text>
+            ) : null}
           </Button>
-          {nextSurahName && nextSurahName !== 'End of Quran' && (
+          {hasNext && (
             <Button
               colorScheme="green"
-              mr={3}
+              w="100%"
+              justifyContent="space-between"
               onClick={() => {
                 playNextSurah?.();
                 onClose();
               }}
             >
-              {`Play ${nextSurahName}`}
+              <Text as="span" noOfLines={1}>Next: {nextEng}</Text>
+              {nextSurahArabic ? (
+                <Text as="span" dir="rtl" fontSize="sm" opacity={0.9} ml={2}>
+                  {nextSurahArabic}
+                </Text>
+              ) : null}
             </Button>
           )}
-          <Button onClick={onClose}>Close</Button>
+          <Button variant="ghost" w="100%" onClick={onClose}>
+            Close
+          </Button>
         </ModalFooter>
       </ModalContent>
     </Modal>

@@ -34,3 +34,15 @@ OLD/
 src - Copy*/
 *.lnk
 __pycache__/
+
+# Local test & backup artifacts
+test-results/
+playwright-report/
+blob-report/
+*.pyc
+
+# Local scratch / notes
+audio/
+quran/
+test/
+

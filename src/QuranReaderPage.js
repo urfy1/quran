@@ -36,8 +36,7 @@ import {
   ModalCloseButton,
   ModalBody,
   ModalFooter,
-  HStack
-} from '@chakra-ui/react';
+  HStack, Badge } from '@chakra-ui/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import useQuranAudio from './useQuranAudio';
 import {
@@ -56,6 +55,9 @@ import axios from 'axios';
 import AyahCard from './AyahCard';
 import * as UI from './UIComponents';
 import { SurahCompleteModal } from './UIComponents';
+import QuickJumpBar from './components/QuickJumpBar';
+import { OfflineAudioDrawer } from './OfflineAudioDrawer';
+import { getOfflineAvailability } from './offlineAvailability';
 
 import { buildAyahShareUrl, shareAyahLink, downloadAudioFile } from './utils/quranShareDownload';
 const API_BASE_URL = 'https://api.alquran.cloud/v1';
@@ -118,7 +120,18 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   }, []);
 
   const { isOpen, onOpen, onClose } = useDisclosure();
-  const settingsTargetAyahNumRef = useRef(null);
+  const {
+    isOpen: isOfflineDrawerOpen,
+    onOpen: onOfflineDrawerOpen,
+    onClose: onOfflineDrawerClose,
+  } = useDisclosure();
+  const [offlineAvailability, setOfflineAvailability] = useState(() => ({
+    isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
+    textSurahs: new Set(),
+    audioSurahs: new Set(),
+    audioGlobalIds: new Set(),
+    swAudioCount: 0,
+  }));  const settingsTargetAyahNumRef = useRef(null);
   const prevSettingsOpenRef = useRef(false);
 
   const handleSettingsClose = useCallback(() => {
@@ -152,6 +165,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const [settingsLoaded, setSettingsLoaded] = useState(false);
 
   const [cachedSurahs, setCachedSurahs] = useState(() => new Set());
+  const [visibleAyahNumber, setVisibleAyahNumber] = useState(1);
   const [linkParams, setLinkParams] = useState(null);
   const [resumedAyahNumber, setResumedAyahNumber] = useState(null);
   const [visibleTafsirAyah, setVisibleTafsirAyah] = useState(null);
@@ -205,6 +219,46 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const [isLoadingAyahs, setIsLoadingAyahs] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const ayahRefs = useRef({});
+
+
+  // QuickJumpBar Scroll Tracker: keep bottom pill synced with visible ayah
+  useEffect(() => {
+    let rafId = null;
+    const updateVisibleAyah = () => {
+      rafId = null;
+      const refs = ayahRefs?.current;
+      if (!refs) return;
+      let bestNum = null;
+      let bestTop = Infinity;
+      Object.entries(refs).forEach(([numStr, el]) => {
+        if (!el || typeof el.getBoundingClientRect !== 'function') return;
+        const rect = el.getBoundingClientRect();
+        if (rect.bottom < 80 || rect.top > window.innerHeight * 0.85) return;
+        const dist = Math.abs(rect.top - 120);
+        if (dist < bestTop) {
+          bestTop = dist;
+          const parsed = parseInt(numStr, 10);
+          if (!Number.isNaN(parsed)) bestNum = parsed;
+        }
+      });
+      if (bestNum) {
+        setVisibleAyahNumber((prev) => (prev === bestNum ? prev : bestNum));
+      }
+    };
+
+    const onScroll = () => {
+      if (rafId === null) {
+        rafId = window.requestAnimationFrame(updateVisibleAyah);
+      }
+    };
+
+    updateVisibleAyah();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+    };
+  }, [ayahRefs, surahNumber, selectedSurahData]);
 
   const [allAyahs, setAllAyahs] = useState([]);
   const [visibleAyahs, setVisibleAyahs] = useState([]);
@@ -371,8 +425,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     stopAudio,
     handleAyahClick,
     playOrStopAyah,
-    cachedAyahAudio,
-    isPlayingBulkMode,
+    cachedAyahAudio,    isPlayingBulkMode,
     getAyahAudioUrl,
   } = useQuranAudio({
     selectedSurahData,
@@ -384,6 +437,29 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     jumpLockRef,
   });
 
+
+useEffect(() => {
+    let active = true;
+    const syncAvailability = async () => {
+      const summary = await getOfflineAvailability({
+        script: arabicScript,
+        languages: typeof currentLanguages !== 'undefined' ? currentLanguages : [],
+        tafsirs: typeof selectedTafsirs !== 'undefined' ? selectedTafsirs : [],
+        cachedAyahAudioSet: cachedAyahAudio,
+      });
+      if (active) setOfflineAvailability(summary);
+    };
+    syncAvailability();
+    const onNetChange = () => syncAvailability();
+    window.addEventListener('online', onNetChange);
+    window.addEventListener('offline', onNetChange);
+    return () => {
+      active = false;
+      window.removeEventListener('online', onNetChange);
+      window.removeEventListener('offline', onNetChange);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arabicScript, cachedAyahAudio, isOfflineDrawerOpen]);
   useEffect(() => {
     if (currentlyPlayingAyahIndex !== null) {
       setResumedAyahNumber(null);
@@ -579,6 +655,15 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     },
     [arabicScript, surahs, stopAudio, currentLanguages, selectedTafsirs]
   );
+  const handleQuickJumpSurahSelect = useCallback((surahNum) => {
+    const parsed = parseInt(surahNum, 10);
+    if (Number.isNaN(parsed) || parsed < 1 || parsed > 114) return;
+    autoPlayNextSurahRef.current = false;
+    setIsSurahCompleteModalOpen(false);
+    setSurahNumber(parsed);
+    handleSurahChange(parsed);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [handleSurahChange]);
 
   // Fetch Surah list once
   useEffect(() => {
@@ -1303,6 +1388,36 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
           </Flex>
         </Flex>
 
+        {!offlineAvailability.isOnline && (
+          <Flex
+            align="center"
+            justify="space-between"
+            wrap="wrap"
+            gap={2}
+            px={4}
+            py={2}
+            bg="orange.900"
+            color="orange.100"
+            borderBottomWidth="1px"
+            borderColor="orange.700"
+            fontSize="xs"
+          >
+            <Text fontWeight="medium">
+              Offline — showing saved content only
+            </Text>
+            <Flex align="center" gap={2}>
+              <Badge colorScheme="teal">
+                Text Ready: {offlineAvailability.textSurahs?.size || 0} Surahs
+              </Badge>
+              <Badge colorScheme="purple">
+                Audio Ready: {offlineAvailability.audioSurahs?.size || 0} Surahs
+              </Badge>
+              <Button size="xs" variant="outline" colorScheme="orange" onClick={onOfflineDrawerOpen}>
+                Inspect
+              </Button>
+            </Flex>
+          </Flex>
+        )}
         {showHeader && surahInfo && (
           <Box
             position="sticky"
@@ -1542,8 +1657,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
                 )
                 .map((ayah, index) => {
                   const isSelected = selectedAyahs.includes(ayah.numberInSurah);
-                  const isTafsirVisible = visibleTafsirAyah === ayah.numberInSurah;
-                  return (
+                  const isTafsirVisible = visibleTafsirAyah === ayah.numberInSurah;  return (
                     <AyahCard
                       key={ayah.number}
                       ayah={ayah}
@@ -1692,6 +1806,32 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
           </ModalFooter>
         </ModalContent>
       </Modal>
+      <OfflineAudioDrawer
+        isOpen={isOfflineDrawerOpen}
+        onClose={onOfflineDrawerClose}
+        surahs={surahs}
+        cachedAyahAudioSet={cachedAyahAudio}
+        onJumpToAyah={(targetSurah, targetAyah) => {
+          if (Number(targetSurah) !== Number(surahNumber)) {
+            handleSurahChange(String(targetSurah), arabicScript);
+          }
+          if (targetAyah) {
+            executeJumpToAyah(targetAyah);
+          }
+        }}
+      />
+      <QuickJumpBar
+        surahs={surahs}
+        currentSurahNumber={surahNumber}
+        currentSurahName={currentSurahName}
+        currentAyahNumber={
+          (typeof isPlaying !== 'undefined' && isPlaying && selectedSurahData?.[currentlyPlayingAyahIndex]?.numberInSurah) ||
+          visibleAyahNumber ||
+          1
+        }
+        onSelectSurah={handleQuickJumpSurahSelect}
+        onJumpToAyah={executeJumpToAyah}
+      />
     </>
   );
 };
