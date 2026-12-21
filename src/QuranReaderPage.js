@@ -1357,7 +1357,7 @@ useEffect(() => {
             )}
             <Tooltip label="View Favorite Surahs">
               <IconButton
-                display={{ base: 'none', md: 'inline-flex' }}
+                display='inline-flex'
                 icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
                 onClick={onFavoritesOpen}
                 variant="outline"
@@ -1403,15 +1403,6 @@ useEffect(() => {
                 variant="outline"
               />
               <IconButton size="sm"
-                icon={<MdSettings />}
-                aria-label="Open Settings"
-                onClick={onOpen}
-                bg={settingsButtonBg}
-                color={settingsButtonColor}
-                _hover={{ bg: settingsButtonHoverBg }}
-              />
-              <IconButton
-                size="sm"
                 icon={<MdSettings />}
                 aria-label="Open Settings"
                 onClick={onOpen}
