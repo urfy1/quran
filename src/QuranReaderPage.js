@@ -1357,6 +1357,7 @@ useEffect(() => {
             )}
             <Tooltip label="View Favorite Surahs">
               <IconButton
+                display={{ base: 'none', md: 'inline-flex' }}
                 icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
                 onClick={onFavoritesOpen}
                 variant="outline"
@@ -1368,6 +1369,7 @@ useEffect(() => {
             </Tooltip>
             <Tooltip label="View Saved Ayah Sets">
               <IconButton
+                display={{ base: 'none', md: 'inline-flex' }}
                 icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
                 onClick={onMemorizationSetsOpen}
                 variant="outline"
@@ -1389,7 +1391,7 @@ useEffect(() => {
               Settings
             </Button>
             <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={1} flexShrink={0}>
-              <IconButton
+              <IconButton size="sm"
                 icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
                 onClick={toggleColorMode}
                 aria-label="Toggle theme"
@@ -1400,7 +1402,7 @@ useEffect(() => {
                 _hover={{ bg: headerActionHoverBg }}
                 variant="outline"
               />
-              <IconButton
+              <IconButton size="sm"
                 icon={<MdSettings />}
                 aria-label="Open Settings"
                 onClick={onOpen}
@@ -1417,7 +1419,7 @@ useEffect(() => {
                 color={settingsButtonColor}
                 _hover={{ bg: settingsButtonHoverBg }}
               />
-              <IconButton
+              <IconButton size="sm"
                 icon={<MdMenu />}
                 aria-label="Open Menu"
                 onClick={onOpen}
