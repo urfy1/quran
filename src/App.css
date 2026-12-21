@@ -1,24 +1,24 @@
 @font-face {
   font-family: 'KFGQPC HAFS Uthmanic Script Regular';
-  src: url('/fonts/KFGQPC HAFS Uthmanic Script Regular.woff2') format('woff2');
+  src: url('./fonts/KFGQPC HAFS Uthmanic Script Regular.woff2') format('woff2');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'KFGQPC Uthman Taha Naskh';
-  src: url('/fonts/KFGQPC Uthman Taha Naskh.woff2') format('woff2');
+  src: url('./fonts/KFGQPC Uthman Taha Naskh.woff2') format('woff2');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'KFGQPC Nastaleeq';
-  src: url('/fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
+  src: url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'Me Quran Volt';
-  src: url('/fonts/me_quran_volt_newmet.woff') format('woff');
+  src: url('./fonts/me_quran_volt_newmet.woff') format('woff');
   font-display: swap;
 }
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Scheherazade+New&display=swap');
