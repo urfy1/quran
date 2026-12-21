@@ -48,10 +48,19 @@ import TafsirSection from './TafsirModal';
 
 
 const formatArabicWithEndMarker = (text = '', fontName = '') => {
-  const cleanedText = String(text).replace(
-    /[\u06DD\u06DE\u06E9\u0600-\u0605][\u0660-\u0669\u06F0-\u06F9]*/g,
-    ''
-  );
+  const normalizedFont = String(fontName).toLowerCase();
+  const isIndoPak =
+    normalizedFont.includes('indopak') ||
+    normalizedFont.includes('indo-pak') ||
+    normalizedFont.includes('nastaleeq');
+
+  const cleanedText = String(text)
+    .replace(
+      /[\u200C-\u200F\u202A-\u202E\u2066-\u2069]*[\u06DD\u06DE\u06E9\u0600-\u0605][\u0660-\u0669\u06F0-\u06F9\u200C-\u200F\u202A-\u202E\u2066-\u2069]*/g,
+      ''
+    )
+    .replace(isIndoPak ? /[\u06DD\u06DE\u06E9]/g : /(?!)/g, '');
+
   return cleanedText;
 };
 
