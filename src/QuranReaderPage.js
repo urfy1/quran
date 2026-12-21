@@ -1388,7 +1388,7 @@ useEffect(() => {
             >
               Settings
             </Button>
-            <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={2}>
+            <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={1} flexShrink={0}>
               <IconButton
                 icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
                 onClick={toggleColorMode}
@@ -1401,6 +1401,15 @@ useEffect(() => {
                 variant="outline"
               />
               <IconButton
+                icon={<MdSettings />}
+                aria-label="Open Settings"
+                onClick={onOpen}
+                bg={settingsButtonBg}
+                color={settingsButtonColor}
+                _hover={{ bg: settingsButtonHoverBg }}
+              />
+              <IconButton
+                size="sm"
                 icon={<MdSettings />}
                 aria-label="Open Settings"
                 onClick={onOpen}
