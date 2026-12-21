@@ -46,6 +46,8 @@ const useQuranAudio = ({
   const [isPlayingBulkMode, setIsPlayingBulkMode] = useState(false);
   const [isPlayingBismillah, setIsPlayingBismillah] = useState(false);
   const bismillahSoundRef = useRef(null);
+  const skipBismillahRef = useRef(false);
+  const pendingAfterBismillahRef = useRef(null);
 
   const currentSoundRef = useRef(null);
   const nextSoundRef = useRef(null);
@@ -179,6 +181,9 @@ const useQuranAudio = ({
         bismillahSoundRef.current.stop();
         bismillahSoundRef.current.unload();
         bismillahSoundRef.current = null;
+        pendingAfterBismillahRef.current = null;
+        if (isPlayingBismillah) return;
+      skipBismillahRef.current = false;
         setIsPlayingBismillah(false);
         return;
       }
@@ -556,6 +561,33 @@ const useQuranAudio = ({
 
   const playOrStopAyah = useCallback(
     (ayahNumberInSurah) => {
+      const ayahNum = typeof ayahNumberInSurah === 'object' ? ayahNumberInSurah?.numberInSurah : ayahNumberInSurah;
+      const shouldPrependBismillah =
+        !skipBismillahRef.current &&
+        Number(ayahNum) === 1 &&
+        Number(surahNumber) > 0 &&
+        Number(surahNumber) !== 1 &&
+        Number(surahNumber) !== 9 &&
+        !isPlaying &&
+        !isPlayingBismillah;
+
+      if (shouldPrependBismillah) {
+        skipBismillahRef.current = true;
+        pendingAfterBismillahRef.current = () => {
+          skipBismillahRef.current = true;
+          playOrStopAyah(ayahNumberInSurah);
+        };
+        playBismillah(currentReciter, () => {
+          const next = pendingAfterBismillahRef.current;
+          pendingAfterBismillahRef.current = null;
+          if (typeof next === 'function') {
+            queueMicrotask(next);
+          }
+        });
+        return;
+      }
+      if (isPlayingBismillah) return;
+      skipBismillahRef.current = false;
       if (!Array.isArray(selectedSurahData)) return;
 
       if (isPlaying && currentlyPlayingAyahIndex !== null) {
@@ -591,6 +623,10 @@ const useQuranAudio = ({
       isPlayingBulkMode,
       selectedAyahs,
       handleAyahClick,
+      currentReciter,
+      isPlayingBismillah,
+      playBismillah,
+      surahNumber,
     ]
   );
 

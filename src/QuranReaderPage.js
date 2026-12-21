@@ -429,8 +429,8 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     stopAudio,
     handleAyahClick,
     playOrStopAyah,
-    cachedAyahAudio,    isPlayingBulkMode,    isPlayingBismillah,
-    getAyahAudioUrl,    playBismillah,
+    cachedAyahAudio,    isPlayingBulkMode,
+    getAyahAudioUrl,
   } = useQuranAudio({
     selectedSurahData,
     surahNumber,
@@ -1696,23 +1696,6 @@ useEffect(() => {
                   <Text fontSize="sm" color={grayTextColor} mb={3}>
                     In the name of Allah, the Entirely Merciful, the Especially Merciful.
                   </Text>
-                  <HStack justify="center" spacing={2}>
-                    <Button
-                      size="sm"
-                      colorScheme="green"
-                      variant={isPlayingBismillah ? 'solid' : 'outline'}
-                      onClick={() => playBismillah(currentReciter)}
-                    >
-                      {isPlayingBismillah ? 'Stop Bismillah' : 'Play Bismillah'}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => playBismillah(currentReciter, () => playOrStopAyah(selectedSurahData[0], 0))}
-                    >
-                      Bismillah + Ayah 1
-                    </Button>
-                  </HStack>
                 </Box>
               )}
               {visibleAyahs
