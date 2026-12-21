@@ -1,18 +1,19 @@
 @font-face {
   font-family: 'KFGQPC HAFS Uthmanic Script Regular';
-  src: local('Scheherazade New');
+  src: url('./fonts/KFGQPC HAFS Uthmanic Script Regular.woff2') format('woff2');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'KFGQPC Uthman Taha Naskh';
-  src: local('Me Quran Volt'), local('Scheherazade New'), local('Amiri');
+  src: url('./fonts/me_quran_volt_newmet.woff') format('woff'),
+       url('./fonts/KFGQPC Uthman Taha Naskh.woff2') format('woff2');
   font-display: swap;
 }
 
 @font-face {
   font-family: 'KFGQPC Nastaleeq';
-  src: local('Scheherazade New'), url('./fonts/KFGQPC HAFS Uthmanic Script Regular.woff2') format('woff2');
+  src: url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
   font-display: swap;
 }
 
@@ -21,6 +22,7 @@
   src: url('./fonts/me_quran_volt_newmet.woff') format('woff');
   font-display: swap;
 }
+
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Scheherazade+New&display=swap');
 
 :root {
