@@ -1,0 +1,69 @@
+/* Keep Tafsir cards and scholar tab strips strictly inside small iPhone viewports */
+.tafsir-card,
+[data-tafsir-card="true"] {
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.tafsir-tabs,
+[data-tafsir-tabs="true"] {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.tafsir-tabs > button,
+[data-tafsir-tabs="true"] > button {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  max-width: none;
+}
+
+.tafsir-body,
+[data-tafsir-body="true"] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+/* QALAM_UI_POLISH_V1 */
+[data-quran-arabic="true"],
+.arabic-text,
+[lang="ar"] {
+  line-height: 2.05;
+  letter-spacing: 0;
+  margin-bottom: 0.75rem;
+}
+
+[data-tafsir-card="true"] hr,
+.ayah-divider {
+  margin-top: 1rem;
+  margin-bottom: 0.75rem;
+  opacity: 0.35;
+}
+
+.qalam-translation-label {
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  opacity: 0.72;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+@media (max-width: 480px) {
+  .qalam-header-actions {
+    flex-wrap: nowrap;
+    gap: 0.35rem;
+    overflow-x: auto;
+    max-width: 100%;
+  }
+}

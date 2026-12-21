@@ -1,40 +1,102 @@
-// src/AyahOptionsPage.js
-
 import React from 'react';
-import { Box, Heading, Button, VStack } from '@chakra-ui/react';
-import { useNavigate } from 'react-router-dom';
+import { Box, Heading, Button, VStack, useToast } from '@chakra-ui/react';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const AyahOptionsPage = () => {
-    const navigate = useNavigate();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const toast = useToast();
 
-    // You would pass the Ayah data here, e.g., via a prop or context
-    const ayahText = "Example Ayah Text...";
+  const ayahText = location.state?.ayahText || '';
 
-    const handleCopy = () => {
-        navigator.clipboard.writeText(ayahText);
-        alert("Ayah copied to clipboard!");
-    };
+  const handleCopy = async () => {
+    if (!ayahText) {
+      toast({
+        title: 'Nothing to copy',
+        description: 'No ayah text was provided.',
+        status: 'info',
+        duration: 2500,
+        isClosable: true,
+      });
+      return;
+    }
 
-    const handleShare = () => {
-        // Implement share functionality
-        alert("Share functionality triggered!");
-    };
+    try {
+      await navigator.clipboard.writeText(ayahText);
+      toast({
+        title: 'Copied',
+        description: 'Ayah copied to clipboard.',
+        status: 'success',
+        duration: 2500,
+        isClosable: true,
+      });
+    } catch {
+      toast({
+        title: 'Copy failed',
+        description: 'Could not access clipboard.',
+        status: 'error',
+        duration: 3000,
+        isClosable: true,
+      });
+    }
+  };
 
-    const handleTafsir = () => {
-        // Navigate to the tafsir page for this Ayah
-        navigate('/tafsirs');
-    };
+  const handleShare = async () => {
+    if (navigator.share && ayahText) {
+      try {
+        await navigator.share({ text: ayahText });
+        return;
+      } catch {
+        // User cancelled or share failed
+      }
+    }
+    toast({
+      title: 'Share',
+      description: 'Sharing is not supported on this device.',
+      status: 'info',
+      duration: 2500,
+      isClosable: true,
+    });
+  };
 
-    return (
-        <Box p={4}>
-            <Heading mb={4}>Options for Ayah</Heading>
-            <VStack spacing={4}>
-                <Button colorScheme="blue" onClick={handleCopy}>Copy Ayah</Button>
-                <Button colorScheme="teal" onClick={handleShare}>Share Ayah</Button>
-                <Button colorScheme="green" onClick={handleTafsir}>View Tafsir</Button>
-            </VStack>
-        </Box>
-    );
+  const handleTafsir = () => {
+    navigate('/tafsirs', { state: location.state });
+  };
+
+  const handleBack = () => {
+    navigate(-1);
+  };
+
+  return (
+    <Box
+      p={4}
+      maxW="md"
+      mx="auto"
+      mt={8}
+      borderWidth="1px"
+      borderRadius="lg"
+      overflow="hidden"
+      boxShadow="md"
+    >
+      <Heading mb={4} size="lg">
+        Options for Ayah
+      </Heading>
+      <VStack spacing={4}>
+        <Button colorScheme="blue" width="full" onClick={handleCopy}>
+          Copy Ayah
+        </Button>
+        <Button colorScheme="teal" width="full" onClick={handleShare}>
+          Share Ayah
+        </Button>
+        <Button colorScheme="green" width="full" onClick={handleTafsir}>
+          View Tafsir
+        </Button>
+        <Button colorScheme="gray" width="full" onClick={handleBack}>
+          Go Back
+        </Button>
+      </VStack>
+    </Box>
+  );
 };
 
 export default AyahOptionsPage;

@@ -335,6 +335,7 @@ const useQuranAudio = ({
         ayahElement?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       selectedSurahData,
       stopAudio,
@@ -430,7 +431,9 @@ const useQuranAudio = ({
           }
         }
       }, 120);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentReciter]);
 
   useEffect(() => {

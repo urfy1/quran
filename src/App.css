@@ -1,26 +1,19 @@
-/* App.css */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Scheherazade+New&display=swap');
 
-/* Define CSS variables for light and dark modes */
 :root {
-  /* Light mode variables */
   --background-color-light: #f8f8f8;
   --text-color-light: #333333;
   --header-bg-light: #ffffff;
-  --link-color-light: #61dafb;
+  --link-color-light: #1a73e8;
 }
 
 [data-theme='dark'] {
-  /* Dark mode variables */
-  --background-color-dark: #1a202c; /* Chakra's gray.800 */
-  --text-color-dark: #e2e8f0;       /* Chakra's gray.200 */
-  --header-bg-dark: #2d3748;        /* Chakra's gray.700 */
-  --link-color-dark: #90cdf4;       /* Lighter blue for dark mode links */
+  --background-color-dark: #1a202c;
+  --text-color-dark: #e2e8f0;
+  --header-bg-dark: #2d3748;
+  --link-color-dark: #90cdf4;
 }
 
-/* 🛑 FIX: Load the fonts globally using @import */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Scheherazade+New&display=swap');
-
-/* Apply global styles based on the current theme */
 body {
   background-color: var(--background-color-light);
   color: var(--text-color-light);
@@ -56,7 +49,7 @@ body {
   align-items: center;
   justify-content: center;
   font-size: calc(10px + 2vmin);
-  color: var(--text-color-light); /* Use text color variable */
+  color: var(--text-color-light);
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
@@ -83,7 +76,6 @@ body {
   }
 }
 
-/* 🛑 NEW: A class to target markdown content with a high-specificity rule */
 .tafsir-content-wrapper * {
   font-family: 'Scheherazade New', 'Inter', sans-serif !important;
 }

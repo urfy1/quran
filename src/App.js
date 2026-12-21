@@ -1,3 +1,4 @@
+import './tafsirMobileFix.css';
 import React, { useState } from 'react';
 import {
   ChakraProvider,

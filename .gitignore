@@ -29,3 +29,8 @@ yarn-error.log*
 
 
 .backups/
+
+OLD/
+src - Copy*/
+*.lnk
+__pycache__/

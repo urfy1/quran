@@ -219,13 +219,13 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const optionColor = useColorModeValue('gray.800', 'dark.optionColor');
   const grayTextColor = useColorModeValue('gray.600', 'gray.400');
   const arabicTextColor = useColorModeValue('darkGreen', 'gold');
-  const settingsButtonBg = useColorModeValue('darkGreen', '#10b981');
-  const settingsButtonColor = useColorModeValue('white', '#04130e');
-  const settingsButtonHoverBg = useColorModeValue('gray.600', '#34d399');
+  const settingsButtonBg = useColorModeValue('gray.700', 'whiteAlpha.200');
+  const settingsButtonColor = useColorModeValue('white', 'gray.100');
+  const settingsButtonHoverBg = useColorModeValue('gray.600', 'whiteAlpha.300');
   const mobileMenuButtonBg = useColorModeValue('darkGreen', 'whiteAlpha.200');
   const mobileMenuButtonColor = useColorModeValue('white', '#6ee7b7');
   const mobileMenuButtonHoverBg = useColorModeValue('gray.600', 'whiteAlpha.300');
-  const scrollButtonBg = useColorModeValue('darkGreen', '#10b981');
+  const scrollButtonBg = useColorModeValue('gray.700', 'whiteAlpha.200');
   const scrollButtonColor = useColorModeValue('white', 'white');
   const scrollButtonShadow = useColorModeValue('lg', 'lg');
   const optionBg = useColorModeValue('white', '#2d3748');

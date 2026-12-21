@@ -1,38 +1,37 @@
-import React, { useState, useEffect } from 'react';
-import axios from "axios"; // Not strictly needed here if `people` is static
-import { ChakraProvider, Select, FormControl, FormLabel, Input } from '@chakra-ui/react'; // Added FormControl, FormLabel
+import React from 'react';
+import { Select, FormControl, FormLabel } from '@chakra-ui/react';
+import people from './data';
 
-import people from './data'; // Assuming data.js exports an array of reciter names
+const RECITER_STORAGE_KEY = 'RecitorSet';
 
-const Electrical = ({ setCurrentReciter }) => { // Destructure setCurrentReciter prop
-
+const Electrical = ({ currentReciter = '', setCurrentReciter }) => {
   const handleChange = (event) => {
-    const newRecitorValue = event.target.value;
-    console.log('Reciter changed:', newRecitorValue);
-    localStorage.setItem('RecitorSet', JSON.stringify(newRecitorValue));
-    setCurrentReciter(newRecitorValue); // Update the state in the parent (Page4)
+    const newReciterValue = event.target.value;
+    try {
+      localStorage.setItem(RECITER_STORAGE_KEY, JSON.stringify(newReciterValue));
+    } catch (err) {
+      console.error('Failed to persist reciter selection:', err);
+    }
+    setCurrentReciter?.(newReciterValue);
   };
 
   return (
-    <ChakraProvider>
-      <div>
-        <FormControl>
-          <FormLabel htmlFor="reciter-select">Select an Audio Reciter</FormLabel>
-          <Select
-            id="reciter-select"
-            onChange={handleChange}
-            placeholder="Select a Reciter"
-            mb={4} // Add margin-bottom for spacing
-          >
-            {people.map((person, index) => (
-              <option key={index} value={person}>
-                {person}
-              </option>
-            ))}
-          </Select>
-        </FormControl>
-      </div>
-    </ChakraProvider>
+    <FormControl>
+      <FormLabel htmlFor="reciter-select">Select an Audio Reciter</FormLabel>
+      <Select
+        id="reciter-select"
+        value={currentReciter}
+        onChange={handleChange}
+        placeholder="Select a Reciter"
+        mb={4}
+      >
+        {people.map((person) => (
+          <option key={person} value={person}>
+            {person}
+          </option>
+        ))}
+      </Select>
+    </FormControl>
   );
 };
 
