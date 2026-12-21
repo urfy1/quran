@@ -48,30 +48,11 @@ import TafsirSection from './TafsirModal';
 
 
 const formatArabicWithEndMarker = (text = '', fontName = '') => {
-  const normalizedFont = String(fontName).toLowerCase();
-  const isIndoPak = normalizedFont.includes('indopak') || normalizedFont.includes('indo-pak') || normalizedFont.includes('nastaleeq');
-  const cleanedText = isIndoPak
-    ? String(text).replace(/[\u06DD\u06DE\u06E9\u0600-\u0605][\u0660-\u0669\u06F0-\u06F9]*/g, '')
-    : String(text);
-
-  const parts = cleanedText.split(/(\u06DD)/g);
-  return parts.map((part, idx) =>
-    part === '\u06DD' ? (
-      <Box
-        as="bdi"
-        key={idx}
-        dir="rtl"
-        display="inline-block"
-        unicodeBidi="isolate"
-        mx="0.18em"
-        color="red.500"
-      >
-        {part}
-      </Box>
-    ) : (
-      <React.Fragment key={idx}>{part}</React.Fragment>
-    )
+  const cleanedText = String(text).replace(
+    /[\u06DD\u06DE\u06E9\u0600-\u0605][\u0660-\u0669\u06F0-\u06F9]*/g,
+    ''
   );
+  return cleanedText;
 };
 
 
