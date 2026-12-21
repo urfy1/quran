@@ -48,27 +48,24 @@ import TafsirSection from './TafsirModal';
 
 
 const formatArabicWithEndMarker = (text = '') => {
-
   const parts = String(text).split(/(\u06DD)/g);
-
   return parts.map((part, idx) =>
-
     part === '\u06DD' ? (
-
-      <Box as="span" key={idx} color="red.500">
-
+      <Box
+        as="bdi"
+        key={idx}
+        dir="rtl"
+        display="inline-block"
+        unicodeBidi="isolate"
+        mx="0.18em"
+        color="red.500"
+      >
         {part}
-
       </Box>
-
     ) : (
-
       <React.Fragment key={idx}>{part}</React.Fragment>
-
     )
-
   );
-
 };
 
 
