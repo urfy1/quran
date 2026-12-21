@@ -49,12 +49,12 @@ const customTheme = extendTheme({
 
 const MainAppContent = () => {
   const { colorMode, toggleColorMode } = useColorMode();
-  const bgColor = useColorModeValue('light.background', 'dark.background');
+  const bgColor = useColorModeValue('#f7f6f2', 'dark.background');
   const textColor = useColorModeValue('light.text', 'dark.text');
 
   return (
     <Box bg={bgColor} color={textColor} minH="100vh">
-      <Container maxW="container.lg" py={2} px={4}>
+      <Container maxW="container.lg" pt={2} pb={24} px={4}>
         <BrowserRouter>
           <Routes>
             <Route
