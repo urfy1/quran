@@ -44,6 +44,8 @@ const useQuranAudio = ({
   const [currentlyPlayingAyahIndex, setCurrentlyPlayingAyahIndex] = useState(null);
   const [cachedAyahAudio, setCachedAyahAudio] = useState(() => new Set());
   const [isPlayingBulkMode, setIsPlayingBulkMode] = useState(false);
+  const [isPlayingBismillah, setIsPlayingBismillah] = useState(false);
+  const bismillahSoundRef = useRef(null);
 
   const currentSoundRef = useRef(null);
   const nextSoundRef = useRef(null);
@@ -71,6 +73,12 @@ const useQuranAudio = ({
       currentSoundRef.current.unload();
       currentSoundRef.current = null;
     }
+    if (bismillahSoundRef.current) {
+      bismillahSoundRef.current.stop();
+      bismillahSoundRef.current.unload();
+      bismillahSoundRef.current = null;
+    }
+    setIsPlayingBismillah(false);
     if (nextSoundRef.current) {
       nextSoundRef.current.unload();
       nextSoundRef.current = null;
@@ -153,6 +161,61 @@ const useQuranAudio = ({
     return `https://everyayah.com/data/${folder}/${formattedSurah}${formattedAyah}.mp3`;
   }, []);
 
+  const getBismillahAudioUrl = useCallback(
+    (reciterId) => getAyahAudioUrl(1, 1, reciterId || currentReciter),
+    [getAyahAudioUrl, currentReciter]
+  );
+
+  const playBismillah = useCallback(
+    (reciterId, onEnded) => {
+      const targetReciter = reciterId || currentReciter;
+      const src = getBismillahAudioUrl(targetReciter);
+      if (!src) {
+        onEnded?.();
+        return;
+      }
+
+      if (bismillahSoundRef.current && isPlayingBismillah) {
+        bismillahSoundRef.current.stop();
+        bismillahSoundRef.current.unload();
+        bismillahSoundRef.current = null;
+        setIsPlayingBismillah(false);
+        return;
+      }
+
+      unloadSounds();
+      setIsPlayingBismillah(true);
+
+      const sound = new Howl({
+        src: [src],
+        html5: true,
+        preload: true,
+        onend: () => {
+          sound.unload();
+          bismillahSoundRef.current = null;
+          setIsPlayingBismillah(false);
+          onEnded?.();
+        },
+        onloaderror: () => {
+          sound.unload();
+          bismillahSoundRef.current = null;
+          setIsPlayingBismillah(false);
+          onEnded?.();
+        },
+        onplayerror: () => {
+          sound.unload();
+          bismillahSoundRef.current = null;
+          setIsPlayingBismillah(false);
+          onEnded?.();
+        },
+      });
+
+      bismillahSoundRef.current = sound;
+      sound.play();
+    },
+    [currentReciter, getBismillahAudioUrl, isPlayingBismillah, unloadSounds]
+  );
+
   const preloadNextAyah = useCallback(
     (nextPositionInSequence, customPlaylistIndices = null) => {
       if (!Array.isArray(selectedSurahData) || selectedSurahData.length === 0) return;
@@ -171,7 +234,13 @@ const useQuranAudio = ({
       const nextSrc = getAyahAudioUrl(surahNumber, nextAyah.numberInSurah, currentReciter);
       if (!nextSrc || nextSrc === nextSrcRef.current) return;
 
-      if (nextSoundRef.current) {
+      if (bismillahSoundRef.current) {
+      bismillahSoundRef.current.stop();
+      bismillahSoundRef.current.unload();
+      bismillahSoundRef.current = null;
+    }
+    setIsPlayingBismillah(false);
+    if (nextSoundRef.current) {
         nextSoundRef.current.unload();
         nextSoundRef.current = null;
       }
@@ -258,7 +327,13 @@ const useQuranAudio = ({
         nextSoundRef.current = null;
         nextSrcRef.current = '';
       } else {
-        if (nextSoundRef.current) {
+        if (bismillahSoundRef.current) {
+      bismillahSoundRef.current.stop();
+      bismillahSoundRef.current.unload();
+      bismillahSoundRef.current = null;
+    }
+    setIsPlayingBismillah(false);
+    if (nextSoundRef.current) {
           nextSoundRef.current.unload();
           nextSoundRef.current = null;
           nextSrcRef.current = '';
@@ -528,7 +603,10 @@ const useQuranAudio = ({
     playOrStopAyah,
     cachedAyahAudio,
     isPlayingBulkMode,
+    isPlayingBismillah,
     getAyahAudioUrl,
+    getBismillahAudioUrl,
+    playBismillah,
   };
 };
 
