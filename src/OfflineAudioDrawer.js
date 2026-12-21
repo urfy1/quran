@@ -26,16 +26,59 @@ import {
   getCachedAudioSummary,
 } from './audioHistoryService';
 
-function parseCachedKey(entry) {
-  if (typeof entry !== 'string') return null;
-  const parts = entry.split(':');
-  if (parts.length >= 3) {
-    const surah = Number(parts[parts.length - 2]);
-    const ayah = Number(parts[parts.length - 1]);
-    const reciter = parts.slice(0, -2).join(':');
-    if (surah > 0 && ayah > 0) return { reciter, surah, ayah, raw: entry };
+function buildGlobalAyahLookup(surahs = []) {
+  const ranges = [];
+  let cursor = 1;
+  for (const s of surahs) {
+    const surahNum = Number(s?.number);
+    const count = Number(s?.numberOfAyahs ?? s?.ayahs?.length ?? 0);
+    if (surahNum > 0 && count > 0) {
+      ranges.push({ surah: surahNum, start: cursor, end: cursor + count - 1 });
+      cursor += count;
+    }
   }
-  return { reciter: 'default', surah: 0, ayah: 0, raw: entry };
+  return function resolveGlobalAyah(num) {
+    const n = Number(num);
+    if (!Number.isFinite(n) || n <= 0) return null;
+    for (const r of ranges) {
+      if (n >= r.start && n <= r.end) {
+        return { surah: r.surah, ayah: n - r.start + 1 };
+      }
+    }
+    return null;
+  };
+}
+
+function parseCachedKey(entry, resolveGlobalAyah) {
+  if (typeof entry === 'number' || (typeof entry === 'string' && /^\d+$/.test(entry.trim()))) {
+    const resolved = resolveGlobalAyah?.(Number(entry));
+    if (resolved) {
+      return { reciter: 'cached', surah: resolved.surah, ayah: resolved.ayah, raw: String(entry) };
+    }
+    return { reciter: 'cached', surah: 0, ayah: 0, globalId: Number(entry), raw: String(entry) };
+  }
+
+  if (entry && typeof entry === 'object') {
+    const surah = Number(entry.surah ?? entry.surahNumber ?? 0);
+    const ayah = Number(entry.ayah ?? entry.ayahNumber ?? 0);
+    const reciter = entry.reciter || 'cached';
+    if (surah > 0 && ayah > 0) {
+      return { reciter, surah, ayah, raw: JSON.stringify(entry) };
+    }
+  }
+
+  if (typeof entry === 'string') {
+    const parts = entry.split(':');
+    if (parts.length >= 3) {
+      const surah = Number(parts[parts.length - 2]);
+      const ayah = Number(parts[parts.length - 1]);
+      const reciter = parts.slice(0, -2).join(':');
+      if (surah > 0 && ayah > 0) return { reciter, surah, ayah, raw: entry };
+    }
+    return { reciter: 'default', surah: 0, ayah: 0, raw: entry };
+  }
+
+  return null;
 }
 
 export const OfflineAudioDrawer = ({
@@ -64,6 +107,8 @@ export const OfflineAudioDrawer = ({
     }
     return map;
   }, [surahs]);
+
+  const resolveGlobalAyah = useMemo(() => buildGlobalAyahLookup(surahs), [surahs]);
 
   const refreshData = useCallback(async () => {
     setLoading(true);
@@ -106,7 +151,7 @@ export const OfflineAudioDrawer = ({
   const groupedCache = useMemo(() => {
     const groups = new Map();
     for (const raw of forageKeys) {
-      const parsed = parseCachedKey(raw);
+      const parsed = parseCachedKey(raw, resolveGlobalAyah);
       if (!parsed) continue;
       const key = parsed.surah || 0;
       if (!groups.has(key)) {
@@ -135,7 +180,7 @@ export const OfflineAudioDrawer = ({
         .sort((a, b) => a.ayah - b.ayah || a.reciter.localeCompare(b.reciter));
     }
     return list;
-  }, [forageKeys, swSummary]);
+  }, [forageKeys, swSummary, resolveGlobalAyah]);
 
   const handleClearHistory = async () => {
     await clearListenedHistory();
