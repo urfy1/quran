@@ -263,26 +263,30 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const [allAyahs, setAllAyahs] = useState([]);
   const [visibleAyahs, setVisibleAyahs] = useState([]);
 
-  const highlightColor = useColorModeValue('yellow.100', 'blue.700');
-  const headingColor = useColorModeValue('darkGreen', 'gold');
-  const modalBg = useColorModeValue('white', 'gray.700');
-  const bulkModeBoxBg = useColorModeValue('gray.50', 'gray.700');
-  const borderColor = useColorModeValue('gray.200', 'gray.600');
-  const inputBg = useColorModeValue('white', 'dark.inputBg');
-  const inputBorder = useColorModeValue('gray.200', 'gray.600');
+  const highlightColor = useColorModeValue('amber.100', 'blue.700');
+  const headingColor = useColorModeValue('green.800', 'gold');
+  const modalBg = useColorModeValue('#fcfbfa', 'gray.700');
+  const bulkModeBoxBg = useColorModeValue('#f7f6f2', 'gray.700');
+  const borderColor = useColorModeValue('#e5e3dc', 'gray.600');
+  const inputBg = useColorModeValue('#fcfbfa', 'dark.inputBg');
+  const inputBorder = useColorModeValue('#dcd9d0', 'gray.600');
   const optionColor = useColorModeValue('gray.800', 'dark.optionColor');
   const grayTextColor = useColorModeValue('gray.600', 'gray.400');
-  const arabicTextColor = useColorModeValue('darkGreen', 'gold');
-  const settingsButtonBg = useColorModeValue('gray.700', 'whiteAlpha.200');
-  const settingsButtonColor = useColorModeValue('white', 'gray.100');
-  const settingsButtonHoverBg = useColorModeValue('gray.600', 'whiteAlpha.300');
-  const mobileMenuButtonBg = useColorModeValue('darkGreen', 'whiteAlpha.200');
-  const mobileMenuButtonColor = useColorModeValue('white', '#6ee7b7');
-  const mobileMenuButtonHoverBg = useColorModeValue('gray.600', 'whiteAlpha.300');
-  const scrollButtonBg = useColorModeValue('gray.700', 'whiteAlpha.200');
+  const arabicTextColor = useColorModeValue('green.900', 'gold');
+  const headerActionBg = useColorModeValue('#fcfbfa', 'whiteAlpha.100');
+  const headerActionBorder = useColorModeValue('#dcd9d0', 'whiteAlpha.200');
+  const headerActionHoverBg = useColorModeValue('#f1efe9', 'whiteAlpha.200');
+  const headerActionColor = useColorModeValue('gray.700', 'gray.200');
+  const settingsButtonBg = useColorModeValue('gray.800', 'whiteAlpha.200');
+  const settingsButtonColor = useColorModeValue('#fcfbfa', 'gray.100');
+  const settingsButtonHoverBg = useColorModeValue('gray.700', 'whiteAlpha.300');
+  const mobileMenuButtonBg = useColorModeValue('green.800', 'whiteAlpha.200');
+  const mobileMenuButtonColor = useColorModeValue('#fcfbfa', '#6ee7b7');
+  const mobileMenuButtonHoverBg = useColorModeValue('green.900', 'whiteAlpha.300');
+  const scrollButtonBg = useColorModeValue('gray.800', 'whiteAlpha.200');
   const scrollButtonColor = useColorModeValue('white', 'white');
   const scrollButtonShadow = useColorModeValue('lg', 'lg');
-  const optionBg = useColorModeValue('white', '#2d3748');
+  const optionBg = useColorModeValue('#fcfbfa', '#2d3748');
 
   const currentSurah = useMemo(
     () => surahs.find((s) => s.number === surahNumber),
@@ -1310,8 +1314,12 @@ useEffect(() => {
               icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
               onClick={toggleColorMode}
               aria-label="Toggle theme"
-              color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
-              variant="ghost"
+              color={colorMode === 'dark' ? 'yellow.400' : headerActionColor}
+              bg={headerActionBg}
+              borderWidth="1px"
+              borderColor={headerActionBorder}
+              _hover={{ bg: headerActionHoverBg }}
+              variant="outline"
             />
             {surahNumber && (
               <Tooltip label="Bulk Ayah Selection">
@@ -1339,6 +1347,10 @@ useEffect(() => {
                     }
                   }}
                   colorScheme={isBulkMode ? 'blue' : 'gray'}
+                  variant="outline"
+                  bg={headerActionBg}
+                  borderColor={headerActionBorder}
+                  _hover={{ bg: headerActionHoverBg }}
                   aria-label="Bulk mode"
                 />
               </Tooltip>
@@ -1347,6 +1359,10 @@ useEffect(() => {
               <IconButton
                 icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
                 onClick={onFavoritesOpen}
+                variant="outline"
+                bg={headerActionBg}
+                borderColor={headerActionBorder}
+                _hover={{ bg: headerActionHoverBg }}
                 aria-label="Favorites"
               />
             </Tooltip>
@@ -1354,6 +1370,10 @@ useEffect(() => {
               <IconButton
                 icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
                 onClick={onMemorizationSetsOpen}
+                variant="outline"
+                bg={headerActionBg}
+                borderColor={headerActionBorder}
+                _hover={{ bg: headerActionHoverBg }}
                 aria-label="Saved Memorization Sets"
               />
             </Tooltip>
@@ -1373,8 +1393,12 @@ useEffect(() => {
                 icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
                 onClick={toggleColorMode}
                 aria-label="Toggle theme"
-                color={colorMode === 'dark' ? 'yellow.400' : 'gray.500'}
-                variant="ghost"
+                color={colorMode === 'dark' ? 'yellow.400' : headerActionColor}
+                bg={headerActionBg}
+                borderWidth="1px"
+                borderColor={headerActionBorder}
+                _hover={{ bg: headerActionHoverBg }}
+                variant="outline"
               />
               <IconButton
                 icon={<MdMenu />}
