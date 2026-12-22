@@ -124,3 +124,15 @@ body {
     font-family: 'Scheherazade New', 'Me Quran Volt', serif !important;
   }
 }
+/* MOBILE_INDOPAK_SHAPING_GUARD */
+@media (max-width: 900px) {
+  [dir="rtl"][data-script*="indopak" i],
+  [dir="rtl"][style*="IndoPak" i],
+  [dir="rtl"][style*="Nastaleeq" i] {
+    font-family: 'KFGQPC Nastaleeq', 'Noto Nastaliq Urdu', 'Scheherazade New', serif !important;
+    line-height: 2.35 !important;
+    letter-spacing: 0 !important;
+    font-variant-ligatures: contextual;
+    text-rendering: optimizeLegibility;
+  }
+}
