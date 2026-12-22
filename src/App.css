@@ -113,20 +113,6 @@ body {
 }
 @font-face {
   font-family: 'IndoPak Nastaleeq';
-  src: local('Scheherazade New'), url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
+  src: local('Scheherazade New');
   font-display: swap;
-}
-/* INDOPAK_SEEN_MARK_GUARD */
-[style*="KFGQPC Nastaleeq"],
-[style*="IndoPak Nastaleeq"] {
-  font-kerning: normal;
-  font-variant-ligatures: contextual;
-  font-feature-settings: "kern" 1, "liga" 1, "mark" 1, "mkmk" 1;
-}
-
-@media (max-width: 768px) {
-  [style*="KFGQPC Nastaleeq"],
-  [style*="IndoPak Nastaleeq"] {
-    line-height: 2.65 !important;
-  }
 }
