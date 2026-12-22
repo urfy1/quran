@@ -1557,7 +1557,7 @@ useEffect(() => {
                           {/indopak|nastaleeq/i.test(selectedFont || '') || arabicScript === 'quran-indopak'
                             ? 'IndoPak'
                             : /me quran/i.test(selectedFont || '') || arabicScript === 'me-quran'
-                              ? 'Me Quran'
+                              ? 'Simple Madani (Arabic Script)'
                               : /uthman taha/i.test(selectedFont || '')
                                 ? 'Uthman Taha'
                                 : 'Hafs'}
