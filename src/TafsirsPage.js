@@ -174,7 +174,12 @@ const TafsirAyahCard = ({
                         {tafsir.groupVerse}
                       </Text>
                     )}
-                    <Box fontSize={`${translationFontSize}px`} color={grayTextColor}>
+                    <Box
+                      fontSize={`${translationFontSize}px`}
+                      color={grayTextColor}
+                      dir="ltr"
+                      sx={{ unicodeBidi: 'isolate' }}
+                    >
                       <ReactMarkdown>{tafsir.content}</ReactMarkdown>
                     </Box>
                   </Box>
