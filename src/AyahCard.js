@@ -200,6 +200,7 @@ const AyahCard = React.memo(
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(max-width: 768px)').matches;
     const isHafsFont = String(fontFamily || '').toLowerCase().includes('hafs');
+    const isIndoPakFont = /indopak|indo-pak|nastaleeq/i.test(String(fontFamily || ''));
     const effectiveFontFamily =
       isMobileViewport && isHafsFont
         ? "'Scheherazade New', 'Noto Naskh Arabic', serif"
@@ -406,6 +407,8 @@ const AyahCard = React.memo(
               fontSize={arabicFontSize ? `${arabicFontSize}px` : undefined}
 
               fontFamily={effectiveFontFamily}
+
+              data-script={isIndoPakFont ? 'indopak' : isHafsFont ? 'hafs' : undefined}
 
               textAlign="center"
 
