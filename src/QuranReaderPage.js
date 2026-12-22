@@ -1405,6 +1405,16 @@ useEffect(() => {
               Settings
             </Button>
             <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={1} flexShrink={0}>
+              <IconButton
+                size="sm"
+                icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
+                onClick={onMemorizationSetsOpen}
+                variant="outline"
+                bg={headerActionBg}
+                borderColor={headerActionBorder}
+                _hover={{ bg: headerActionHoverBg }}
+                aria-label="Saved Memorization Sets"
+              />
               <IconButton size="sm"
                 icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
                 onClick={toggleColorMode}
@@ -1423,14 +1433,6 @@ useEffect(() => {
                 bg={settingsButtonBg}
                 color={settingsButtonColor}
                 _hover={{ bg: settingsButtonHoverBg }}
-              />
-              <IconButton size="sm"
-                icon={<MdMenu />}
-                aria-label="Open Menu"
-                onClick={onOpen}
-                bg={mobileMenuButtonBg}
-                color={mobileMenuButtonColor}
-                _hover={{ bg: mobileMenuButtonHoverBg }}
               />
             </Flex>
           </Flex>
