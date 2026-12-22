@@ -116,3 +116,11 @@ body {
   src: local('Scheherazade New');
   font-display: swap;
 }
+/* MOBILE_HAFS_7DB4541_FALLBACK */
+@media (max-width: 768px) {
+  [dir="rtl"][style*="KFGQPC HAFS Uthmanic Script Regular"],
+  [dir="rtl"][data-font-family*="HAFS" i],
+  [dir="rtl"][data-script="hafs" i] {
+    font-family: 'Scheherazade New', 'Me Quran Volt', serif !important;
+  }
+}
