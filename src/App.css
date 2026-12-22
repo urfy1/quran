@@ -113,7 +113,7 @@ body {
 }
 @font-face {
   font-family: 'IndoPak Nastaleeq';
-  src: url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
+  src: local('Scheherazade New');
   font-display: swap;
 }
 /* MOBILE_HAFS_7DB4541_FALLBACK */
