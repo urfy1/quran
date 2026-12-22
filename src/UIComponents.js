@@ -318,7 +318,7 @@ export const SettingsDrawer = ({
                 textAlign="right"
                 dir="rtl"
               >
-                Ø¨ÙØ³Ù’Ù…Ù Ø§Ù„Ù„Ù‡Ù Ø§Ù„Ø±ÙŽÙ‘Ø­Ù’Ù…Ù°Ù†Ù Ø§Ù„Ø±ÙŽÙ‘Ø­ÙÙŠÙ…Ù
+                {'\u0628\u0650\u0633\u0652\u0645\u0650 \u0627\u0644\u0644\u0651\u064E\u0647\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0652\u0645\u064E\u0670\u0646\u0650 \u0627\u0644\u0631\u0651\u064E\u062D\u0650\u064A\u0645\u0650'}
               </Text>
               <Text fontSize={`${tempTranslationFontSize}px`} mt={2} textAlign="left">
                 In the name of Allah, the Most Gracious, the Most Merciful.
