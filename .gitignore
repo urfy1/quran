@@ -46,3 +46,5 @@ audio/
 quran/
 test/
 
+probe_islamic_apis.py
+islamic_toolkit_test.py
