@@ -1,6 +1,6 @@
 @font-face {
   font-family: 'KFGQPC HAFS Uthmanic Script Regular';
-  src: url('./fonts/KFGQPC HAFS Uthmanic Script Regular.woff2') format('woff2');
+  src: local('Scheherazade New');
   font-display: swap;
 }
 
