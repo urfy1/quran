@@ -1338,6 +1338,9 @@ useEffect(() => {
             {surahNumber && (
               <Tooltip label="Bulk Ayah Selection">
                 <IconButton
+                  h={{ base: '36px', md: '40px' }}
+                  w={{ base: '36px', md: '40px' }}
+                  minW={{ base: '36px', md: '40px' }}
                   icon={isBulkMode ? <MdBookmark /> : <MdBookmarkBorder />}
                   onClick={() => {
                     const nextBulkState = !isBulkMode;
@@ -1372,6 +1375,9 @@ useEffect(() => {
             <Tooltip label="View Favorite Surahs">
               <IconButton
                 display='inline-flex'
+                h={{ base: '36px', md: '40px' }}
+                w={{ base: '36px', md: '40px' }}
+                minW={{ base: '36px', md: '40px' }}
                 icon={<FaHeart color={favorites.length > 0 ? 'red' : 'gray'} />}
                 onClick={onFavoritesOpen}
                 variant="outline"
@@ -1404,26 +1410,23 @@ useEffect(() => {
             >
               Settings
             </Button>
-            <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={1} flexShrink={0}>
-              <Button
-                size="sm"
-                h="32px"
-                leftIcon={<FaRegClock color={memorizationSets.length > 0 ? '#38A169' : 'gray'} />}
+            <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={1.5} flexShrink={0}>
+              <IconButton
+                h="36px"
+                w="36px"
+                minW="36px"
+                icon={<FaRegClock color={memorizationSets.length > 0 ? '#38A169' : 'gray'} />}
                 onClick={onMemorizationSetsOpen}
                 variant="outline"
                 bg={headerActionBg}
                 borderColor={headerActionBorder}
                 _hover={{ bg: headerActionHoverBg }}
-                px={2}
-                whiteSpace="nowrap"
-              >
-                Sets
-              </Button>
+                aria-label="View Saved Ayah Sets"
+              />
               <IconButton
-                size="sm"
-                h="32px"
-                w="32px"
-                minW="32px"
+                h="36px"
+                w="36px"
+                minW="36px"
                 icon={<MdSettings />}
                 aria-label="Open Settings"
                 onClick={onOpen}
