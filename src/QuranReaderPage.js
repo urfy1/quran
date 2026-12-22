@@ -1555,12 +1555,12 @@ useEffect(() => {
                       >
                         <TagLabel>
                           {/indopak|nastaleeq/i.test(selectedFont || '') || arabicScript === 'quran-indopak'
-                            ? 'IndoPak'
+                            ? 'IndoPak (Arabic Script)'
                             : /me quran/i.test(selectedFont || '') || arabicScript === 'me-quran'
                               ? 'Simple Madani (Arabic Script)'
                               : /uthman taha/i.test(selectedFont || '')
-                                ? 'Uthman Taha'
-                                : 'Hafs'}
+                                ? 'Uthman Taha (Arabic Script)'
+                                : 'Hafs (Arabic Script)'}
                         </TagLabel>
                       </Tag>
                     </WrapItem>
