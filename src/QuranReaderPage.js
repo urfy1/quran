@@ -1405,28 +1405,21 @@ useEffect(() => {
               Settings
             </Button>
             <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={1} flexShrink={0}>
-              <IconButton
-                size="sm"
-                icon={<FaRegClock color={memorizationSets.length > 0 ? 'green' : 'gray'} />}
+              <Button
+                size="xs"
+                leftIcon={<FaRegClock color={memorizationSets.length > 0 ? '#38A169' : 'gray'} />}
                 onClick={onMemorizationSetsOpen}
                 variant="outline"
                 bg={headerActionBg}
                 borderColor={headerActionBorder}
                 _hover={{ bg: headerActionHoverBg }}
-                aria-label="Saved Memorization Sets"
-              />
-              <IconButton size="sm"
-                icon={colorMode === 'light' ? <FaMoon /> : <FaSun />}
-                onClick={toggleColorMode}
-                aria-label="Toggle theme"
-                color={colorMode === 'dark' ? 'yellow.400' : headerActionColor}
-                bg={headerActionBg}
-                borderWidth="1px"
-                borderColor={headerActionBorder}
-                _hover={{ bg: headerActionHoverBg }}
-                variant="outline"
-              />
-              <IconButton size="sm"
+                px={2}
+                whiteSpace="nowrap"
+              >
+                Sets
+              </Button>
+              <IconButton
+                size="sm"
                 icon={<MdSettings />}
                 aria-label="Open Settings"
                 onClick={onOpen}
