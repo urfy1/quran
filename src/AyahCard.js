@@ -194,11 +194,22 @@ const AyahCard = React.memo(
 
 
 
-      const formattedArabic = useMemo(
+      /* MOBILE_HAFS_FONT_FALLBACK */
+    const isMobileViewport =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(max-width: 768px)').matches;
+    const isHafsFont = String(fontFamily || '').toLowerCase().includes('hafs');
+    const effectiveFontFamily =
+      isMobileViewport && isHafsFont
+        ? "'Scheherazade New', 'Noto Naskh Arabic', serif"
+        : fontFamily;
 
-        () => formatArabicWithEndMarker(ayah?.text, fontFamily),
+    const formattedArabic = useMemo(
 
-        [ayah?.text, fontFamily]
+        () => formatArabicWithEndMarker(ayah?.text, effectiveFontFamily),
+
+        [ayah?.text, effectiveFontFamily]
 
       );
 
@@ -394,7 +405,7 @@ const AyahCard = React.memo(
 
               fontSize={arabicFontSize ? `${arabicFontSize}px` : undefined}
 
-              fontFamily={fontFamily}
+              fontFamily={effectiveFontFamily}
 
               textAlign="center"
 
