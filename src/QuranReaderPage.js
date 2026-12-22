@@ -1406,7 +1406,8 @@ useEffect(() => {
             </Button>
             <Flex display={{ base: 'flex', md: 'none' }} alignItems="center" gap={1} flexShrink={0}>
               <Button
-                size="xs"
+                size="sm"
+                h="32px"
                 leftIcon={<FaRegClock color={memorizationSets.length > 0 ? '#38A169' : 'gray'} />}
                 onClick={onMemorizationSetsOpen}
                 variant="outline"
@@ -1420,6 +1421,9 @@ useEffect(() => {
               </Button>
               <IconButton
                 size="sm"
+                h="32px"
+                w="32px"
+                minW="32px"
                 icon={<MdSettings />}
                 aria-label="Open Settings"
                 onClick={onOpen}
