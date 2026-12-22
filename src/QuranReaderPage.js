@@ -313,6 +313,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
           savedTafsirs,
           savedReciter,
           savedScript,
+          savedSelectedFont,
           savedArabicFontSize,
           savedTranslationFontSize,
           savedFavorites,
@@ -323,6 +324,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
           localforage.getItem('Qtafsirs'),
           localforage.getItem('RecitorSet'),
           localforage.getItem('arabicScript'),
+          localforage.getItem('selectedFont'),
           localforage.getItem('arabicFontSize'),
           localforage.getItem('translationFontSize'),
           localforage.getItem('quranFavorites'),
@@ -339,6 +341,13 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
         if (Array.isArray(savedTafsirs)) setSelectedTafsirs(savedTafsirs);
         if (savedReciter) setCurrentReciter(savedReciter);
         if (savedScript) setArabicScript(savedScript);
+        if (savedSelectedFont) {
+          setSelectedFont(savedSelectedFont);
+        } else if (savedScript === 'quran-indopak') {
+          setSelectedFont('IndoPak Nastaleeq');
+        } else if (savedScript === 'me-quran') {
+          setSelectedFont('Me Quran Volt');
+        }
         if (savedArabicFontSize) {
           setArabicFontSize(savedArabicFontSize);
           setTempArabicFontSize(savedArabicFontSize);
@@ -385,6 +394,11 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
     if (!settingsLoaded) return;
     localforage.setItem('arabicScript', arabicScript).catch(console.error);
   }, [arabicScript, settingsLoaded]);
+
+  useEffect(() => {
+    if (!settingsLoaded) return;
+    localforage.setItem('selectedFont', selectedFont).catch(console.error);
+  }, [selectedFont, settingsLoaded]);
 
   useEffect(() => {
     if (!settingsLoaded) return;
@@ -1529,6 +1543,25 @@ useEffect(() => {
                         </Tag>
                       </WrapItem>
                     ))}
+                    <WrapItem display={{ base: 'none', sm: 'inline-flex' }}>
+                      <Tag
+                        size="md"
+                        variant="subtle"
+                        colorScheme="gray"
+                        borderRadius="full"
+                        title="Active Arabic script (change in Settings)"
+                      >
+                        <TagLabel>
+                          {/indopak|nastaleeq/i.test(selectedFont || '') || arabicScript === 'quran-indopak'
+                            ? 'IndoPak'
+                            : /me quran/i.test(selectedFont || '') || arabicScript === 'me-quran'
+                              ? 'Me Quran'
+                              : /uthman taha/i.test(selectedFont || '')
+                                ? 'Uthman Taha'
+                                : 'Hafs'}
+                        </TagLabel>
+                      </Tag>
+                    </WrapItem>
                   </Wrap>
                   <Flex wrap="wrap" gap={2} justify={{ base: 'center', md: 'flex-start' }}>
                     {isBulkMode && selectedSurahData && selectedAyahs.length > 0 && (
