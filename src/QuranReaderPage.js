@@ -680,6 +680,11 @@ useEffect(() => {
     const parsedAyah = targetAyah != null ? parseInt(targetAyah, 10) : NaN;
     const hasTargetAyah = !Number.isNaN(parsedAyah) && parsedAyah >= 1;
     pendingQuickJumpAyahRef.current = hasTargetAyah ? parsedAyah : null;
+    if (hasTargetAyah) {
+      const seq = ++jumpSeqRef.current;
+      jumpTargetRef.current = parsedAyah;
+      jumpLockRef.current = { target: parsedAyah, seq, until: Date.now() + 4000 };
+    }
     autoPlayNextSurahRef.current = false;
     setIsSurahCompleteModalOpen(false);
     setSurahNumber(parsed);
@@ -747,6 +752,7 @@ useEffect(() => {
 
     autoPlayNextSurahRef.current = false;
     const timer = setTimeout(() => {
+      if (pendingQuickJumpAyahRef.current) return;
       if (jumpLockRef?.current && Date.now() < jumpLockRef.current.until) return;
       handleAyahClick(0);
     }, 150);
