@@ -219,6 +219,7 @@ const QuranReaderPage = ({ colorMode, toggleColorMode }) => {
   const [isLoadingAyahs, setIsLoadingAyahs] = useState(false);
   const [errorMessage, setErrorMessage] = useState(null);
   const ayahRefs = useRef({});
+  const pendingQuickJumpAyahRef = useRef(null);
 
 
   // QuickJumpBar Scroll Tracker: keep bottom pill synced with visible ayah
@@ -673,14 +674,19 @@ useEffect(() => {
     },
     [arabicScript, surahs, stopAudio, currentLanguages, selectedTafsirs]
   );
-  const handleQuickJumpSurahSelect = useCallback((surahNum) => {
+  const handleQuickJumpSurahSelect = useCallback((surahNum, targetAyah = null) => {
     const parsed = parseInt(surahNum, 10);
     if (Number.isNaN(parsed) || parsed < 1 || parsed > 114) return;
+    const parsedAyah = targetAyah != null ? parseInt(targetAyah, 10) : NaN;
+    const hasTargetAyah = !Number.isNaN(parsedAyah) && parsedAyah >= 1;
+    pendingQuickJumpAyahRef.current = hasTargetAyah ? parsedAyah : null;
     autoPlayNextSurahRef.current = false;
     setIsSurahCompleteModalOpen(false);
     setSurahNumber(parsed);
     handleSurahChange(parsed);
-    window.scrollTo({ top: 0, behavior: 'instant' });
+    if (!hasTargetAyah) {
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    }
   }, [handleSurahChange]);
 
   // Fetch Surah list once
@@ -1306,6 +1312,20 @@ useEffect(() => {
       requestAnimationFrame(scrollNow);
     });
   }, [totalSurahAyahs, ayahRefs, visibleAyahs, allAyahs, selectedSurahData, isPlaying, isPlayingBulkMode, selectedAyahs, handleAyahClick]);
+
+  useEffect(() => {
+    if (isLoadingAyahs) return;
+    const pending = pendingQuickJumpAyahRef.current;
+    if (!pending) return;
+    if (!Array.isArray(allAyahs) || allAyahs.length === 0) return;
+
+    pendingQuickJumpAyahRef.current = null;
+    const clamped = Math.min(Math.max(pending, 1), allAyahs.length);
+    const timer = setTimeout(() => {
+      executeJumpToAyah(clamped);
+    }, 60);
+    return () => clearTimeout(timer);
+  }, [isLoadingAyahs, allAyahs, surahNumber, executeJumpToAyah]);
 
   return (
     <>
