@@ -1297,7 +1297,7 @@ useEffect(() => {
       if (el && typeof el.scrollIntoView === 'function') {
         const prevAnchor = document.documentElement.style.overflowAnchor;
         document.documentElement.style.overflowAnchor = 'none';
-        el.style.scrollMarginTop = el.style.scrollMarginTop || '84px';
+        el.style.scrollMarginTop = window.innerWidth < 768 ? '136px' : '116px';
                 el.scrollIntoView({ behavior: 'instant', block: 'start' });
         requestAnimationFrame(() => {
           document.documentElement.style.overflowAnchor = prevAnchor || '';
