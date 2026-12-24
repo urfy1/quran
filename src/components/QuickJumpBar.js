@@ -200,16 +200,15 @@ export default function QuickJumpBar({
         </Button>
       </Box>
 
-      <Drawer
+      <Drawer trapFocus={false} zIndex={1500}
         isOpen={isOpen}
         placement="bottom"
         onClose={onClose}
         size="full"
         initialFocusRef={drawerContentRef}
         returnFocusOnClose={false}
-        blockScrollOnMount={true}
       >
-        <DrawerOverlay backdropFilter="blur(6px)" zIndex={1500} />
+        <DrawerOverlay zIndex={1400} bg="rgba(5, 10, 18, 0.82)" />
         <DrawerContent
           ref={drawerContentRef}
           tabIndex={-1}
@@ -222,6 +221,7 @@ export default function QuickJumpBar({
           maxW="920px"
           mx="auto"
           zIndex={1501}
+          pointerEvents="auto"
           display="flex"
           flexDirection="column"
         >
