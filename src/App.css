@@ -136,3 +136,21 @@ body {
     text-rendering: optimizeLegibility;
   }
 }
+/* === SCOPED QURAN FONT SHAPING === */
+@media (max-width: 900px) {
+  [dir="rtl"][data-script="hafs"],
+  [dir="rtl"][data-script="hafs"] * {
+    font-family: "Scheherazade New", "Me Quran Volt", serif !important;
+    font-kerning: normal;
+    font-variant-ligatures: contextual;
+  }
+
+  [dir="rtl"][data-script="indopak"],
+  [dir="rtl"][data-script="indopak"] * {
+    font-family: "Scheherazade New", "Noto Naskh Arabic", serif !important;
+    font-kerning: normal;
+    font-variant-ligatures: contextual;
+    line-height: 2.35 !important;
+    letter-spacing: 0 !important;
+  }
+}
