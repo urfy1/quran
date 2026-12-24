@@ -161,8 +161,8 @@ body {
 /* DESKTOP_HAFS_SHAPING_GUARD */
 @media (min-width: 901px) {
   [dir="rtl"][data-script="hafs"],
-  [dir="rtl"][data-script="hafs"] * {
-    font-family: 'KFGQPC HAFS Uthmanic Script Regular', 'Scheherazade New', 'Me Quran Volt', serif;
+  [dir="rtl"][data-script="hafs"][class*="css-"] {
+    font-family: 'Scheherazade New', 'KFGQPC HAFS Uthmanic Script Regular', 'Me Quran Volt', serif !important;
     font-kerning: normal;
     font-variant-ligatures: contextual;
   }
