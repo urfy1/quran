@@ -8,8 +8,9 @@
 
 @font-face {
   font-family: 'KFGQPC Uthman Taha Naskh';
-  src: url('./fonts/me_quran_volt_newmet.woff') format('woff'),
-       url('./fonts/KFGQPC Uthman Taha Naskh.woff2') format('woff2');
+  src: url('./fonts/KFGQPC Uthman Taha Naskh.woff2') format('woff2'),
+       local('Scheherazade New'),
+       url('./fonts/me_quran_volt_newmet.woff') format('woff');
   font-display: swap;
 }
 
@@ -177,4 +178,15 @@ body {
     font-variant-ligatures: contextual;
     text-rendering: optimizeLegibility;
   }
+}
+
+/* HAFS_AND_TAHA_MARK_GUARD */
+[dir="rtl"][data-script="hafs"],
+[dir="rtl"][data-script="hafs"][class*="css-"],
+[dir="rtl"][data-font-family*="Uthman Taha Naskh" i],
+[dir="rtl"][style*="Uthman Taha Naskh" i] {
+  font-family: 'Scheherazade New', 'KFGQPC Uthman Taha Naskh', 'Me Quran Volt', serif !important;
+  font-kerning: normal;
+  font-variant-ligatures: contextual;
+  text-rendering: optimizeLegibility;
 }
