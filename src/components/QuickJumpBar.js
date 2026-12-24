@@ -152,7 +152,7 @@ export default function QuickJumpBar({
   const handlePickSurah = (surahNum) => {
     const num = Number(surahNum);
     setDraftSurah(num);
-    setDraftAyah((prev) => clampAyah(prev, num));
+    setDraftAyah(1);
   };
 
   const handleSearchKeyDown = (e) => {
