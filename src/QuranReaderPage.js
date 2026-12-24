@@ -541,7 +541,7 @@ useEffect(() => {
         const isLongAyah = rect.height > window.innerHeight * 0.65;
         el.scrollIntoView({
           behavior: 'auto',
-          block: isLongAyah ? 'start' : 'center',
+          block: 'start',
         });
       }
     };
@@ -777,7 +777,7 @@ useEffect(() => {
         const el = ayahRefs?.current?.[targetAyahNum];
         if (el) {
           const isLongAyah = el.getBoundingClientRect().height > window.innerHeight * 0.65;
-          el.scrollIntoView({ behavior: 'smooth', block: isLongAyah ? 'start' : 'center' });
+          el.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
       }, 250);
       return () => clearTimeout(timer);
@@ -1297,7 +1297,8 @@ useEffect(() => {
       if (el && typeof el.scrollIntoView === 'function') {
         const prevAnchor = document.documentElement.style.overflowAnchor;
         document.documentElement.style.overflowAnchor = 'none';
-        el.scrollIntoView({ behavior: 'instant', block: 'center' });
+        el.style.scrollMarginTop = el.style.scrollMarginTop || '84px';
+                el.scrollIntoView({ behavior: 'instant', block: 'start' });
         requestAnimationFrame(() => {
           document.documentElement.style.overflowAnchor = prevAnchor || '';
         });
