@@ -115,8 +115,8 @@ body {
 }
 @font-face {
   font-family: 'IndoPak Nastaleeq';
-  src: url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2'),
-       local('Scheherazade New');
+  src: local('Scheherazade New'),
+       url('./fonts/KFGQPCNastaleeq-Regular.woff2') format('woff2');
   font-display: swap;
 }
 /* MOBILE_HAFS_7DB4541_FALLBACK */
@@ -165,5 +165,16 @@ body {
     font-family: 'KFGQPC HAFS Uthmanic Script Regular', 'Scheherazade New', 'Me Quran Volt', serif;
     font-kerning: normal;
     font-variant-ligatures: contextual;
+  }
+}
+
+/* DESKTOP_INDOPAK_SHAPING_GUARD */
+@media (min-width: 901px) {
+  [dir="rtl"][data-script="indopak"] {
+    font-family: 'Scheherazade New', 'Noto Naskh Arabic', serif;
+    line-height: 2.35;
+    letter-spacing: 0;
+    font-variant-ligatures: contextual;
+    text-rendering: optimizeLegibility;
   }
 }
