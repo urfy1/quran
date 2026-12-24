@@ -1326,13 +1326,30 @@ useEffect(() => {
     if (!pending) return;
     if (!Array.isArray(allAyahs) || allAyahs.length === 0) return;
 
-    pendingQuickJumpAyahRef.current = null;
     const clamped = Math.min(Math.max(pending, 1), allAyahs.length);
+    pendingQuickJumpAyahRef.current = null;
+    let fired = false;
+
+    const seq = ++jumpSeqRef.current;
+    jumpTargetRef.current = clamped;
+    jumpLockRef.current = { target: clamped, seq, until: Date.now() + 4000 };
+
+    if (Array.isArray(visibleAyahs) && clamped > visibleAyahs.length) {
+      setVisibleAyahs(allAyahs);
+    }
+
     const timer = setTimeout(() => {
+      fired = true;
       executeJumpToAyah(clamped);
-    }, 60);
-    return () => clearTimeout(timer);
-  }, [isLoadingAyahs, allAyahs, surahNumber, executeJumpToAyah]);
+    }, 120);
+
+    return () => {
+      clearTimeout(timer);
+      if (!fired && !pendingQuickJumpAyahRef.current) {
+        pendingQuickJumpAyahRef.current = clamped;
+      }
+    };
+  }, [isLoadingAyahs, allAyahs, visibleAyahs, surahNumber, executeJumpToAyah]);
 
   return (
     <>
