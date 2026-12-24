@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useState, useEffect, useCallback } from 'react';
+import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import {
   Badge,
   Box,
@@ -67,6 +67,8 @@ export default function QuickJumpBar({
 }) {
   const { isOpen, onOpen, onClose } = useDisclosure();
   const [search, setSearch] = useState('');
+  const searchInputRef = useRef(null);
+  const drawerContentRef = useRef(null);
   const [draftSurah, setDraftSurah] = useState(Number(currentSurahNumber) || 1);
   const [draftAyah, setDraftAyah] = useState(Number(currentAyahNumber) || 1);
 
@@ -198,16 +200,30 @@ export default function QuickJumpBar({
         </Button>
       </Box>
 
-      <Drawer isOpen={isOpen} placement="bottom" onClose={onClose} size="lg">
-        <DrawerOverlay backdropFilter="blur(4px)" />
+      <Drawer
+        isOpen={isOpen}
+        placement="bottom"
+        onClose={onClose}
+        size="full"
+        initialFocusRef={drawerContentRef}
+        returnFocusOnClose={false}
+        blockScrollOnMount={true}
+      >
+        <DrawerOverlay backdropFilter="blur(6px)" zIndex={1500} />
         <DrawerContent
+          ref={drawerContentRef}
+          tabIndex={-1}
           bg={drawerBg}
-          borderTopRadius="2xl"
-          borderTop="1px solid"
+          borderTopRadius={{ base: 'none', md: '2xl' }}
+          borderTop={{ base: 'none', md: '1px solid' }}
           borderColor={borderColor}
-          maxH="84vh"
+          h={{ base: '100dvh', md: '86vh' }}
+          maxH={{ base: '100dvh', md: '86vh' }}
           maxW="920px"
           mx="auto"
+          zIndex={1501}
+          display="flex"
+          flexDirection="column"
         >
           <DrawerCloseButton top={4} right={4} />
           <DrawerHeader pb={3} borderBottom="1px solid" borderColor={borderColor}>
@@ -240,6 +256,7 @@ export default function QuickJumpBar({
                       /
                     </InputLeftElement>
                     <Input
+                      ref={searchInputRef}
                       placeholder="Search name, number, or 38:4..."
                       value={search}
                       onChange={(e) => setSearch(e.target.value)}
@@ -247,14 +264,13 @@ export default function QuickJumpBar({
                       bg={inputBg}
                       borderColor={borderColor}
                       _focus={{ borderColor: activeBorder, boxShadow: '0 0 0 1px var(--chakra-colors-teal-300)' }}
-                      autoFocus
                     />
                   </InputGroup>
                 </FormControl>
 
                 <List
                   spacing={1.5}
-                  maxH={{ base: '28vh', md: '44vh' }}
+                  maxH={{ base: '42dvh', md: '46vh' }}
                   overflowY="auto"
                   bg={panelBg}
                   p={2}
@@ -402,7 +418,15 @@ export default function QuickJumpBar({
             </Flex>
           </DrawerBody>
 
-          <DrawerFooter borderTop="1px solid" borderColor={borderColor} gap={2}>
+          <DrawerFooter
+            borderTop="1px solid"
+            borderColor={borderColor}
+            gap={3}
+            pt={3}
+            pb="calc(12px + env(safe-area-inset-bottom))"
+            bg={drawerBg}
+            flexShrink={0}
+          >
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>
